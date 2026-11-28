@@ -1,7 +1,7 @@
 import { isGitHubConfigured, getGitHubConfig } from "./config";
-import { fetchGitHubGraphQL } from "./graphql";
+import { fetchGitHubGraphQL, fetchGitHubYearlyHistory } from "./graphql";
 import { fetchGitHubPublicEvents } from "./rest";
-import type { GitHubRestEvent } from "./types";
+import type { GitHubRestEvent, GitHubGraphQLRepoNode } from "./types";
 import type {
   NormalizedActivityEvent,
   ProviderSnapshotResult,
@@ -245,9 +245,27 @@ async function fetchSnapshot(): Promise<ProviderSnapshotResult> {
       }
     }
 
+    // Multi-year history is a second call; a failure here must not sink the
+    // main sync, so it degrades to "no history snapshot".
+    const history = await fetchGitHubYearlyHistory(
+      token,
+      username,
+      user.contributionsCollection.contributionYears ?? []
+    ).catch(() => null);
+
+    const pinnedNodes = (user.pinnedItems?.nodes ?? []).filter(
+      (n): n is GitHubGraphQLRepoNode => "name" in n && !(n as GitHubGraphQLRepoNode).isPrivate
+    );
+
+    const extraSnapshots: Array<{ type: string; data: Record<string, unknown> }> = [
+      { type: "github:pinned", data: { repos: normalizeRepos(pinnedNodes) } },
+    ];
+    if (history) extraSnapshots.push({ type: "github:history", data: { years: history } });
+
     return {
       success: true,
       snapshots: [
+        ...extraSnapshots,
         {
           type: "github:profile",
           data: {

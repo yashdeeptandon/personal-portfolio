@@ -10,6 +10,7 @@ import type {
   SkillsSectionData,
   SignalsSectionData,
   TechPerformanceStatus,
+  WakatimeSectionData,
 } from "@/types/techPerformance";
 
 const BASE = "/api/tech-performance";
@@ -21,6 +22,7 @@ export interface TechPerformanceData {
   consistency: ConsistencySectionData | null;
   skills: SkillsSectionData | null;
   signals: SignalsSectionData | null;
+  wakatime: WakatimeSectionData | null;
   status: TechPerformanceStatus | null;
   isLoading: boolean;
   error: string | null;
@@ -53,6 +55,7 @@ export function useTechPerformanceData(period: TechPeriod): TechPerformanceData 
   const [skills, setSkills] = useState<SkillsSectionData | null>(null);
   const [signals, setSignals] = useState<SignalsSectionData | null>(null);
   const [status, setStatus] = useState<TechPerformanceStatus | null>(null);
+  const [wakatime, setWakatime] = useState<WakatimeSectionData | null>(null);
   const [staticLoading, setStaticLoading] = useState(true);
 
   const [error, setError] = useState<string | null>(null);
@@ -112,6 +115,22 @@ export function useTechPerformanceData(period: TechPeriod): TechPerformanceData 
     };
   }, [refreshTick]);
 
+  // WakaTime detail (best day, AI workflow, libraries, goals) is optional
+  // enrichment — fetched separately so a failure here never blanks the page.
+  useEffect(() => {
+    let cancelled = false;
+    getJson<WakatimeSectionData>(`${BASE}/wakatime`)
+      .then((data) => {
+        if (!cancelled) setWakatime(data);
+      })
+      .catch(() => {
+        if (!cancelled) setWakatime(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [refreshTick]);
+
   return {
     overview,
     github,
@@ -119,6 +138,7 @@ export function useTechPerformanceData(period: TechPeriod): TechPerformanceData 
     consistency,
     skills,
     signals,
+    wakatime,
     status,
     isLoading: overviewLoading || staticLoading,
     error,

@@ -1,12 +1,9 @@
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
-import {
-  ChatBubbleLeftRightIcon,
-  XMarkIcon,
-} from "@heroicons/react/24/outline";
+import { ArrowUp, Loader2, MessagesSquare, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import StatusMessage from "@/components/ui/StatusMessage";
 import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
@@ -63,6 +60,7 @@ const STATUS_BADGE: Record<string, BadgeVariant> = {
 const PRIORITY_BADGE: Record<string, BadgeVariant> = {
   low: "success",
   medium: "warning",
+  high: "solid",
 };
 
 export default function ContactManagement() {
@@ -233,16 +231,12 @@ export default function ContactManagement() {
     }
   };
 
-  const PriorityPill = ({ priority }: { priority: string }) =>
-    priority === "high" ? (
-      <span className="inline-flex items-center gap-1 rounded-md border border-destructive/20 bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">
-        High
-      </span>
-    ) : (
-      <Badge variant={PRIORITY_BADGE[priority] ?? "neutral"}>
-        {priority.charAt(0).toUpperCase() + priority.slice(1)}
-      </Badge>
-    );
+  const PriorityPill = ({ priority }: { priority: string }) => (
+    <Badge variant={PRIORITY_BADGE[priority] ?? "neutral"}>
+      {priority === "high" && <ArrowUp className="size-3" aria-hidden />}
+      {priority.charAt(0).toUpperCase() + priority.slice(1)}
+    </Badge>
+  );
 
   const handleContactClick = async (contact: ContactMessage) => {
     setSelectedContact(contact);
@@ -259,120 +253,123 @@ export default function ContactManagement() {
   if (loading && contacts.length === 0) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-primary" />
+        <StatusMessage kind="loading" title="Loading messages" />
       </div>
     );
   }
 
+  const fieldLabel = "micro-cap text-muted-foreground";
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Header */}
-      <div>
-        <h1 className="font-display text-2xl font-bold text-foreground">
-          Contact Messages
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <header className="border-b border-border pb-8">
+        <p className="micro-cap text-muted-foreground">Admin / Inbox</p>
+        <h1 className="mt-3 display-lg text-foreground">Contact Messages</h1>
+        <p className="mt-3 caption text-muted-foreground">
           Manage and respond to contact form submissions
         </p>
-      </div>
+      </header>
 
       {/* Filters */}
-      <Card>
-        <CardContent>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                Status
-              </label>
-              <Select
-                value={statusFilter}
-                onValueChange={(value) => setStatusFilter((value as string) ?? "all")}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="new">New</SelectItem>
-                  <SelectItem value="read">Read</SelectItem>
-                  <SelectItem value="replied">Replied</SelectItem>
-                  <SelectItem value="archived">Archived</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium text-foreground">
-                Priority
-              </label>
-              <Select
-                value={priorityFilter}
-                onValueChange={(value) => setPriorityFilter((value as string) ?? "all")}
-              >
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Priority</SelectItem>
-                  <SelectItem value="high">High</SelectItem>
-                  <SelectItem value="medium">Medium</SelectItem>
-                  <SelectItem value="low">Low</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex items-end">
-              <Button
-                variant="outline"
-                className="w-full"
-                onClick={() => {
-                  setStatusFilter("all");
-                  setPriorityFilter("all");
-                  setCurrentPage(1);
-                }}
-              >
-                Clear Filters
-              </Button>
-            </div>
+      <section aria-label="Filters" className="border border-border p-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="space-y-2">
+            <label className={fieldLabel}>Status</label>
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => setStatusFilter((value as string) ?? "all")}
+            >
+              <SelectTrigger className="min-h-11 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="new">New</SelectItem>
+                <SelectItem value="read">Read</SelectItem>
+                <SelectItem value="replied">Replied</SelectItem>
+                <SelectItem value="archived">Archived</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="space-y-2">
+            <label className={fieldLabel}>Priority</label>
+            <Select
+              value={priorityFilter}
+              onValueChange={(value) => setPriorityFilter((value as string) ?? "all")}
+            >
+              <SelectTrigger className="min-h-11 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Priority</SelectItem>
+                <SelectItem value="high">High</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="low">Low</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-end">
+            <Button
+              variant="hairline"
+              className="min-h-11 w-full button-cap"
+              onClick={() => {
+                setStatusFilter("all");
+                setPriorityFilter("all");
+                setCurrentPage(1);
+              }}
+            >
+              Clear Filters
+            </Button>
+          </div>
+        </div>
+      </section>
 
       {/* Error Message */}
       {error && (
-        <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4">
-          <p className="text-destructive">{error}</p>
+        <StatusMessage kind="error">
+          <p>{error}</p>
           <button
             onClick={fetchContacts}
-            className="mt-2 text-destructive underline hover:text-destructive/80"
+            className="mt-2 micro-cap underline underline-offset-4"
           >
             Try again
           </button>
-        </div>
+        </StatusMessage>
       )}
 
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-px border border-border bg-border lg:grid-cols-2">
         {/* Contact List */}
-        <Card>
-          <CardContent>
-            <h3 className="mb-4 text-lg font-medium text-foreground">
-              Messages ({pagination?.total || 0})
-            </h3>
+        <section className="bg-background p-5">
+          <div className="mb-4 flex items-baseline justify-between border-b border-border pb-4">
+            <h2 className="display-sm text-foreground">Messages</h2>
+            <span className="micro-cap text-muted-foreground">
+              {pagination?.total || 0} total
+            </span>
+          </div>
 
-            {contacts.length > 0 ? (
-              <ul className="divide-y divide-border">
-                {contacts.map((contact) => (
-                  <li
-                    key={contact._id}
-                    onClick={() => handleContactClick(contact)}
-                    className={cn(
-                      "cursor-pointer rounded-md px-2 py-4 hover:bg-accent",
-                      selectedContact?._id === contact._id && "bg-primary/10"
-                    )}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
-                        <p className="truncate text-sm font-medium text-foreground">
+          {contacts.length > 0 ? (
+            <ul className="divide-y divide-border">
+              {contacts.map((contact) => {
+                const active = selectedContact?._id === contact._id;
+                return (
+                  <li key={contact._id}>
+                    <button
+                      type="button"
+                      onClick={() => handleContactClick(contact)}
+                      aria-current={active ? "true" : undefined}
+                      className={cn(
+                        "relative w-full py-4 pr-2 pl-4 text-left transition-colors hover:bg-surface",
+                        active && "bg-surface-2"
+                      )}
+                    >
+                      {active && (
+                        <span aria-hidden className="absolute inset-y-0 left-0 w-0.5 bg-foreground" />
+                      )}
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="truncate text-sm font-semibold text-foreground">
                           {contact.name}
                         </p>
                         <Badge variant={STATUS_BADGE[contact.status] ?? "neutral"}>
@@ -381,245 +378,221 @@ export default function ContactManagement() {
                         </Badge>
                         <PriorityPill priority={contact.priority} />
                       </div>
-                      <p className="truncate text-sm text-muted-foreground">
+                      <p className="mt-1 truncate text-sm text-muted-foreground">
                         {contact.subject}
                       </p>
-                      <p className="text-xs text-muted-foreground/70">
-                        {new Date(contact.createdAt).toLocaleDateString()} •{" "}
-                        {contact.email}
+                      <p className="mt-1 micro-cap text-ink-mute">
+                        {new Date(contact.createdAt).toLocaleDateString()} /{" "}
+                        <span className="normal-case">{contact.email}</span>
                       </p>
-                    </div>
+                    </button>
                   </li>
-                ))}
-              </ul>
-            ) : (
-              <div className="py-12 text-center">
-                <ChatBubbleLeftRightIcon className="mx-auto h-12 w-12 text-muted-foreground" />
-                <h3 className="mt-2 text-sm font-medium text-foreground">
-                  No messages
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  No contact messages match your current filters.
-                </p>
-              </div>
-            )}
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="py-12 text-center">
+              <MessagesSquare className="mx-auto size-8 text-muted-foreground" aria-hidden />
+              <h3 className="mt-3 display-sm text-foreground">No messages</h3>
+              <p className="mt-1 caption text-muted-foreground">
+                No contact messages match your current filters.
+              </p>
+            </div>
+          )}
 
-            {/* Pagination */}
-            {pagination && pagination.totalPages > 1 && (
-              <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage(currentPage - 1)}
-                  disabled={!pagination.hasPrevPage}
-                >
-                  Previous
-                </Button>
-                <span className="text-sm text-muted-foreground">
-                  Page {currentPage} of {pagination.totalPages}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setCurrentPage(currentPage + 1)}
-                  disabled={!pagination.hasNextPage}
-                >
-                  Next
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+          {/* Pagination */}
+          {pagination && pagination.totalPages > 1 && (
+            <div className="mt-4 flex items-center justify-between border-t border-border pt-4">
+              <Button
+                variant="hairline"
+                className="min-h-11 button-cap"
+                onClick={() => setCurrentPage(currentPage - 1)}
+                disabled={!pagination.hasPrevPage}
+              >
+                Previous
+              </Button>
+              <span className="micro-cap text-muted-foreground">
+                Page {currentPage} / {pagination.totalPages}
+              </span>
+              <Button
+                variant="hairline"
+                className="min-h-11 button-cap"
+                onClick={() => setCurrentPage(currentPage + 1)}
+                disabled={!pagination.hasNextPage}
+              >
+                Next
+              </Button>
+            </div>
+          )}
+        </section>
 
         {/* Contact Detail */}
-        <Card>
-          <CardContent>
-            {selectedContact ? (
-              <>
-                <div className="mb-4 flex items-center justify-between">
-                  <h3 className="text-lg font-medium text-foreground">
-                    Message Details
-                  </h3>
-                  <button
-                    onClick={() => setSelectedContact(null)}
-                    className="text-muted-foreground hover:text-foreground"
-                  >
-                    <XMarkIcon className="h-5 w-5" />
-                  </button>
-                </div>
-
-                <div className="space-y-4">
-                  <div>
-                    <h4 className="text-sm font-medium text-foreground">From</h4>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {selectedContact.name}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {selectedContact.email}
-                    </p>
-                    {selectedContact.phone && (
-                      <p className="text-sm text-muted-foreground">
-                        {selectedContact.phone}
-                      </p>
-                    )}
-                    {selectedContact.company && (
-                      <p className="text-sm text-muted-foreground">
-                        {selectedContact.company}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <h4 className="text-sm font-medium text-foreground">
-                      Subject
-                    </h4>
-                    <p className="mt-1 text-sm text-muted-foreground">
-                      {selectedContact.subject}
-                    </p>
-                  </div>
-
-                  <div>
-                    <h4 className="text-sm font-medium text-foreground">
-                      Message
-                    </h4>
-                    <div className="mt-1 text-sm whitespace-pre-wrap text-muted-foreground">
-                      {selectedContact.message}
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <h4 className="text-sm font-medium text-foreground">
-                        Status
-                      </h4>
-                      <Select
-                        value={selectedContact.status}
-                        onValueChange={(value) =>
-                          handleStatusChange(
-                            selectedContact._id,
-                            (value as string) ?? selectedContact.status
-                          )
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="new">New</SelectItem>
-                          <SelectItem value="read">Read</SelectItem>
-                          <SelectItem value="replied">Replied</SelectItem>
-                          <SelectItem value="archived">Archived</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <h4 className="text-sm font-medium text-foreground">
-                        Priority
-                      </h4>
-                      <Select
-                        value={selectedContact.priority}
-                        onValueChange={(value) =>
-                          handlePriorityChange(
-                            selectedContact._id,
-                            (value as string) ?? selectedContact.priority
-                          )
-                        }
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="low">Low</SelectItem>
-                          <SelectItem value="medium">Medium</SelectItem>
-                          <SelectItem value="high">High</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-
-                  <div className="text-xs text-muted-foreground">
-                    <p>
-                      Received:{" "}
-                      {new Date(selectedContact.createdAt).toLocaleString()}
-                    </p>
-                    <p>Source: {selectedContact.source}</p>
-                  </div>
-
-                  {selectedContact.replies && selectedContact.replies.length > 0 && (
-                    <div className="space-y-3 border-t border-border pt-4">
-                      <h4 className="text-sm font-medium text-foreground">
-                        Reply History
-                      </h4>
-                      {selectedContact.replies.map((reply, i) => (
-                        <div
-                          key={i}
-                          className="rounded-md border border-border bg-muted/50 p-3"
-                        >
-                          <p className="text-sm whitespace-pre-wrap text-foreground">
-                            {reply.message}
-                          </p>
-                          <p className="mt-2 text-xs text-muted-foreground">
-                            {new Date(reply.sentAt).toLocaleString()}
-                            {reply.sentBy && ` • ${reply.sentBy}`}
-                          </p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  <div className="space-y-2 border-t border-border pt-4">
-                    <h4 className="text-sm font-medium text-foreground">
-                      Send Reply
-                    </h4>
-                    <Textarea
-                      rows={5}
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      placeholder={`Write your reply to ${selectedContact.name}...`}
-                    />
-                    {replyError && (
-                      <p className="text-sm text-destructive">{replyError}</p>
-                    )}
-                    {replySent && (
-                      <p className="text-sm text-green-600 dark:text-green-400">
-                        Reply sent to {selectedContact.email}.
-                      </p>
-                    )}
-                    <div className="flex items-center justify-between gap-3">
-                      <Button
-                        variant="outline"
-                        render={
-                          <a
-                            href={`mailto:${selectedContact.email}?subject=Re: ${selectedContact.subject}`}
-                          />
-                        }
-                      >
-                        Open in Email Client
-                      </Button>
-                      <Button
-                        onClick={handleSendReply}
-                        disabled={sendingReply || !replyText.trim()}
-                      >
-                        {sendingReply ? "Sending..." : "Send Reply"}
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <div className="py-12 text-center">
-                <ChatBubbleLeftRightIcon className="mx-auto h-12 w-12 text-muted-foreground" />
-                <h3 className="mt-2 text-sm font-medium text-foreground">
-                  Select a message
-                </h3>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Choose a contact message from the list to view details.
-                </p>
+        <section className="bg-background p-5">
+          {selectedContact ? (
+            <>
+              <div className="mb-4 flex items-center justify-between border-b border-border pb-4">
+                <h2 className="display-sm text-foreground">Message Details</h2>
+                <button
+                  onClick={() => setSelectedContact(null)}
+                  aria-label="Close message"
+                  className="inline-flex size-9 items-center justify-center border border-border text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+                >
+                  <X className="size-4" aria-hidden />
+                </button>
               </div>
-            )}
-          </CardContent>
-        </Card>
+
+              <div className="space-y-6">
+                <div>
+                  <h4 className={fieldLabel}>From</h4>
+                  <p className="mt-1 text-sm font-semibold text-foreground">
+                    {selectedContact.name}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{selectedContact.email}</p>
+                  {selectedContact.phone && (
+                    <p className="text-sm text-muted-foreground">{selectedContact.phone}</p>
+                  )}
+                  {selectedContact.company && (
+                    <p className="text-sm text-muted-foreground">{selectedContact.company}</p>
+                  )}
+                </div>
+
+                <div>
+                  <h4 className={fieldLabel}>Subject</h4>
+                  <p className="mt-1 text-sm text-foreground">{selectedContact.subject}</p>
+                </div>
+
+                <div>
+                  <h4 className={fieldLabel}>Message</h4>
+                  <div className="mt-1 text-sm whitespace-pre-wrap text-muted-foreground">
+                    {selectedContact.message}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <h4 className={fieldLabel}>Status</h4>
+                    <Select
+                      value={selectedContact.status}
+                      onValueChange={(value) =>
+                        handleStatusChange(
+                          selectedContact._id,
+                          (value as string) ?? selectedContact.status
+                        )
+                      }
+                    >
+                      <SelectTrigger className="min-h-11 w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="new">New</SelectItem>
+                        <SelectItem value="read">Read</SelectItem>
+                        <SelectItem value="replied">Replied</SelectItem>
+                        <SelectItem value="archived">Archived</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <h4 className={fieldLabel}>Priority</h4>
+                    <Select
+                      value={selectedContact.priority}
+                      onValueChange={(value) =>
+                        handlePriorityChange(
+                          selectedContact._id,
+                          (value as string) ?? selectedContact.priority
+                        )
+                      }
+                    >
+                      <SelectTrigger className="min-h-11 w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="low">Low</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 micro-cap text-muted-foreground">
+                  <dt>Received</dt>
+                  <dd className="text-foreground">
+                    {new Date(selectedContact.createdAt).toLocaleString()}
+                  </dd>
+                  <dt>Source</dt>
+                  <dd className="text-foreground">{selectedContact.source}</dd>
+                </dl>
+
+                {selectedContact.replies && selectedContact.replies.length > 0 && (
+                  <div className="space-y-3 border-t border-border pt-6">
+                    <h4 className={fieldLabel}>Reply History</h4>
+                    {selectedContact.replies.map((reply, i) => (
+                      <div key={i} className="border-l-2 border-foreground bg-surface p-3">
+                        <p className="text-sm whitespace-pre-wrap text-foreground">
+                          {reply.message}
+                        </p>
+                        <p className="mt-2 micro-cap text-ink-mute">
+                          {new Date(reply.sentAt).toLocaleString()}
+                          {reply.sentBy && <span className="normal-case"> / {reply.sentBy}</span>}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <div className="space-y-3 border-t border-border pt-6">
+                  <label htmlFor="contact-reply" className={fieldLabel}>
+                    Send Reply
+                  </label>
+                  <Textarea
+                    id="contact-reply"
+                    rows={5}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder={`Write your reply to ${selectedContact.name}...`}
+                  />
+                  {replyError && <StatusMessage kind="error">{replyError}</StatusMessage>}
+                  {replySent && (
+                    <StatusMessage kind="success">
+                      Reply sent to {selectedContact.email}.
+                    </StatusMessage>
+                  )}
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <Button
+                      variant="cta"
+                      size="cta"
+                      render={
+                        <a
+                          href={`mailto:${selectedContact.email}?subject=Re: ${selectedContact.subject}`}
+                        />
+                      }
+                    >
+                      Open in Email Client
+                    </Button>
+                    <Button
+                      variant="solid"
+                      size="cta"
+                      onClick={handleSendReply}
+                      disabled={sendingReply || !replyText.trim()}
+                    >
+                      {sendingReply && <Loader2 className="animate-spin" aria-hidden />}
+                      {sendingReply ? "Sending..." : "Send Reply"}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="py-12 text-center">
+              <MessagesSquare className="mx-auto size-8 text-muted-foreground" aria-hidden />
+              <h3 className="mt-3 display-sm text-foreground">Select a message</h3>
+              <p className="mt-1 caption text-muted-foreground">
+                Choose a contact message from the list to view details.
+              </p>
+            </div>
+          )}
+        </section>
       </div>
     </div>
   );

@@ -9,27 +9,25 @@ interface ProgressBarProps {
   fillClassName?: string;
   fillColor?: string; // overrides fillClassName with a solid CSS color
   animate?: boolean;
+  /** Draw quarter tick marks on the track. */
+  ticks?: boolean;
 }
 
-/**
- * Generalized from the inline width-animate pattern in `Skills.tsx`
- * (`initial={{width:0}} whileInView={{width:'${level}%'}}`). Track/fill are
- * both overridable so this serves the homepage's light-track gradient look
- * and the dashboard's dark glass look from the same component.
- */
+/** Instrument-style gauge: hairline track, solid ink fill, optional ticks. */
 export default function ProgressBar({
   value,
-  height = 6,
-  trackClassName = "bg-gray-100 dark:bg-gray-600",
-  fillClassName = "bg-linear-to-r from-blue-500 to-indigo-500",
+  height = 2,
+  trackClassName = "bg-border",
+  fillClassName = "bg-foreground",
   fillColor,
   animate = true,
+  ticks = false,
 }: ProgressBarProps) {
   const clamped = Math.max(0, Math.min(100, value));
 
   return (
     <div
-      className={`w-full rounded-full overflow-hidden ${trackClassName}`}
+      className={`relative w-full overflow-hidden ${trackClassName}`}
       style={{ height }}
       role="progressbar"
       aria-valuenow={clamped}
@@ -37,14 +35,23 @@ export default function ProgressBar({
       aria-valuemax={100}
     >
       <motion.div
-        className={`h-full rounded-full ${fillColor ? "" : fillClassName}`}
+        className={`h-full ${fillColor ? "" : fillClassName}`}
         style={fillColor ? { background: fillColor } : undefined}
         initial={{ width: 0 }}
         {...(animate
           ? { whileInView: { width: `${clamped}%` }, viewport: { once: true } }
           : { animate: { width: `${clamped}%` } })}
-        transition={{ duration: 1.2, ease: "easeOut", delay: 0.1 }}
+        transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.1 }}
       />
+      {ticks &&
+        [25, 50, 75].map((t) => (
+          <span
+            key={t}
+            aria-hidden
+            className="absolute top-0 h-full w-px bg-background"
+            style={{ left: `${t}%` }}
+          />
+        ))}
     </div>
   );
 }

@@ -1,19 +1,8 @@
 "use client";
 
+import { Star, GitFork, ArrowUpRight } from "lucide-react";
 import Badge from "@/components/ui/Badge";
 import type { EngineeringOutputRepoCard, GitHubRepoSummary } from "@/types/techPerformance";
-
-const StarIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5">
-    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-  </svg>
-);
-
-const ForkIcon = () => (
-  <svg viewBox="0 0 24 24" fill="currentColor" className="w-3.5 h-3.5">
-    <path d="M7 3a2 2 0 100 4 2 2 0 000-4zM17 3a2 2 0 100 4 2 2 0 000-4zM12 15a2 2 0 100 4 2 2 0 000-4zM7 7v2a3 3 0 003 3h4a3 3 0 003-3V7M12 12v2" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" />
-  </svg>
-);
 
 function timeAgoShort(iso: string): string {
   const diffDays = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
@@ -39,18 +28,21 @@ export default function RepoCard({
   const stats = isFeatured ? repo.stats : repo;
   const technologies = isFeatured ? repo.technologies : repo.primaryLanguage ? [repo.primaryLanguage] : [];
 
+  const linkCls =
+    "micro-cap inline-flex items-center gap-1 text-foreground underline-offset-4 transition-colors hover:underline";
+
   return (
-    <div className="rounded-lg border border-foreground/10 bg-foreground/3 p-4 flex flex-col gap-3 hover:bg-foreground/6 transition-colors">
-      <div className="flex items-start justify-between gap-2">
-        <h4 className="text-sm font-semibold text-foreground">{title}</h4>
+    <article className="flex h-full flex-col gap-4 border border-border p-5 transition-colors hover:border-foreground/40 hover:bg-surface">
+      <div className="flex items-start justify-between gap-3">
+        <h4 className="display-sm min-w-0 break-words text-foreground">{title}</h4>
         {stats && (
-          <div className="flex items-center gap-3 text-xs text-muted-foreground shrink-0">
-            <span className="flex items-center gap-1">
-              <StarIcon />
+          <div className="micro-cap flex shrink-0 items-center gap-3 tabular-nums text-muted-foreground">
+            <span className="flex items-center gap-1" aria-label={`${stats.stars} stars`}>
+              <Star aria-hidden className="size-3" />
               {stats.stars}
             </span>
-            <span className="flex items-center gap-1">
-              <ForkIcon />
+            <span className="flex items-center gap-1" aria-label={`${stats.forks} forks`}>
+              <GitFork aria-hidden className="size-3" />
               {stats.forks}
             </span>
           </div>
@@ -58,7 +50,7 @@ export default function RepoCard({
       </div>
 
       {description && (
-        <p className="text-xs text-muted-foreground leading-relaxed line-clamp-2">{description}</p>
+        <p className="caption line-clamp-2 text-muted-foreground">{description}</p>
       )}
 
       {technologies.length > 0 && (
@@ -71,33 +63,23 @@ export default function RepoCard({
         </div>
       )}
 
-      <div className="flex items-center justify-between mt-auto pt-1">
-        <div className="flex items-center gap-3">
+      <div className="mt-auto flex items-center justify-between border-t border-border pt-3">
+        <div className="flex items-center gap-4">
           {githubUrl && (
-            <a
-              href={githubUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 transition-colors"
-            >
-              GitHub
+            <a href={githubUrl} target="_blank" rel="noopener noreferrer" className={linkCls}>
+              GitHub <ArrowUpRight aria-hidden className="size-3" />
             </a>
           )}
           {liveUrl && (
-            <a
-              href={liveUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 transition-colors"
-            >
-              Live
+            <a href={liveUrl} target="_blank" rel="noopener noreferrer" className={linkCls}>
+              Live <ArrowUpRight aria-hidden className="size-3" />
             </a>
           )}
         </div>
         {stats && "pushedAt" in stats && (
-          <span className="text-[10px] text-muted-foreground">{timeAgoShort(stats.pushedAt)}</span>
+          <span className="micro-cap text-ink-mute">{timeAgoShort(stats.pushedAt)}</span>
         )}
       </div>
-    </div>
+    </article>
   );
 }

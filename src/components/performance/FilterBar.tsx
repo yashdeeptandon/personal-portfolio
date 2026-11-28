@@ -1,6 +1,7 @@
 "use client";
 
 import { type Dispatch, type SetStateAction } from "react";
+import { Segmented } from "@/components/ui/chart-kit";
 import type { FilterState, TimeWindow, Granularity } from "@/lib/filterUtils";
 import type { WorkoutType } from "@/types/health";
 
@@ -35,7 +36,12 @@ const GRAN_OPTIONS: { label: string; value: Granularity }[] = [
   { label: "Monthly", value: "monthly" },
 ];
 
-function PillBtn({
+/** Hairline input — mono, tabular, sharp. */
+const INPUT_CLS =
+  "h-8 border border-border bg-background px-2 font-mono text-xs tabular-nums text-foreground transition-colors placeholder:text-ink-mute hover:border-foreground/40 focus-visible:border-foreground focus-visible:outline-none scheme-light dark:scheme-dark";
+
+/** Multi-select toggle in the same hairline style as Segmented. */
+function ToggleChip({
   active,
   onClick,
   children,
@@ -46,16 +52,34 @@ function PillBtn({
 }) {
   return (
     <button
+      type="button"
+      aria-pressed={active}
       onClick={onClick}
-      className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+      className={`micro-cap whitespace-nowrap border px-3 py-1 transition-colors duration-200 ${
         active
-          ? "bg-indigo-500 text-white"
-          : "bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
+          ? "border-foreground bg-foreground text-background"
+          : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
       }`}
     >
       {children}
     </button>
   );
+}
+
+function Row({ label, children, first = false }: { label: string; children: React.ReactNode; first?: boolean }) {
+  return (
+    <div
+      className={`flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:gap-4 ${first ? "" : "border-t border-border"}`}
+    >
+      <span className="micro-cap w-28 shrink-0 text-muted-foreground">{label}</span>
+      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{children}</div>
+    </div>
+  );
+}
+
+/** Segmented control that scrolls horizontally rather than overflowing narrow screens. */
+function Scroll({ children }: { children: React.ReactNode }) {
+  return <div className="max-w-full overflow-x-auto">{children}</div>;
 }
 
 export default function FilterBar({
@@ -83,101 +107,104 @@ export default function FilterBar({
   const showGranularity = activeTab === "Activity" || activeTab === "Heart";
 
   return (
-    <div className="mb-4 rounded-xl border border-foreground/10 bg-foreground/5 p-3 space-y-2">
+    <div className="mb-6 border border-border bg-background" role="group" aria-label="Data filters">
       {/* ── Row 1: Global time range ─────────────────────────────── */}
-      <div className="flex flex-wrap gap-1.5 items-center">
-        <span className="text-xs text-muted-foreground shrink-0">Range:</span>
-        {WINDOWS.map((w) => (
-          <PillBtn
-            key={w.value}
-            active={filters.timeWindow === w.value}
-            onClick={() => set("timeWindow", w.value)}
-          >
-            {w.label}
-          </PillBtn>
-        ))}
+      <Row label="Range" first>
+        <Scroll>
+          <Segmented
+            ariaLabel="Time range"
+            options={WINDOWS}
+            value={filters.timeWindow}
+            onChange={(v) => set("timeWindow", v)}
+          />
+        </Scroll>
 
         {filters.timeWindow === "custom" && (
-          <>
+          <div className="flex items-center gap-2">
             <input
               type="date"
+              aria-label="From date"
               value={filters.customFrom}
               max={filters.customTo || dataTo}
               onChange={(e) => set("customFrom", e.target.value)}
-              className="bg-foreground/10 border border-foreground/20 rounded px-2 py-1 text-xs text-foreground scheme-light dark:scheme-dark"
+              className={INPUT_CLS}
             />
-            <span className="text-muted-foreground text-xs">→</span>
+            <span aria-hidden className="micro-cap text-muted-foreground">→</span>
             <input
               type="date"
+              aria-label="To date"
               value={filters.customTo}
               max={dataTo}
               onChange={(e) => set("customTo", e.target.value)}
-              className="bg-foreground/10 border border-foreground/20 rounded px-2 py-1 text-xs text-foreground scheme-light dark:scheme-dark"
+              className={INPUT_CLS}
             />
-          </>
+          </div>
         )}
 
-        <span className="ml-auto text-xs text-muted-foreground shrink-0">
-          {recordCount.toLocaleString()} records
-        </span>
-        <button
-          onClick={() => setFilters((f) => ({
-            ...f,
-            timeWindow: "all",
-            customFrom: "",
-            customTo: "",
-          }))}
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-        >
-          Reset
-        </button>
-      </div>
+        <div className="flex items-center gap-4 sm:ml-auto">
+          <span className="micro-cap text-muted-foreground" aria-live="polite">
+            <span className="text-foreground tabular-nums">{recordCount.toLocaleString()}</span> records
+          </span>
+          <button
+            type="button"
+            onClick={() => setFilters((f) => ({
+              ...f,
+              timeWindow: "all",
+              customFrom: "",
+              customTo: "",
+            }))}
+            className="micro-cap text-muted-foreground underline-offset-4 transition-colors hover:text-foreground hover:underline"
+          >
+            Reset
+          </button>
+        </div>
+      </Row>
 
       {/* ── Row 2: Granularity (Activity / Heart) ────────────────── */}
       {showGranularity && (
-        <div className="flex flex-wrap gap-1.5 items-center border-t border-foreground/5 pt-2">
-          <span className="text-xs text-muted-foreground shrink-0">View:</span>
-          {GRAN_OPTIONS.map((g) => (
-            <PillBtn
-              key={g.value}
-              active={filters.granularity === g.value}
-              onClick={() => set("granularity", g.value)}
-            >
-              {g.label}
-            </PillBtn>
-          ))}
-        </div>
+        <Row label="View">
+          <Scroll>
+            <Segmented
+              ariaLabel="Granularity"
+              options={GRAN_OPTIONS}
+              value={filters.granularity}
+              onChange={(v) => set("granularity", v)}
+            />
+          </Scroll>
+        </Row>
       )}
 
       {/* ── Activity tab filters ──────────────────────────────────── */}
       {activeTab === "Activity" && (
-        <div className="flex flex-wrap gap-3 items-center border-t border-foreground/5 pt-2">
-          <span className="text-xs text-muted-foreground">Step goal:</span>
+        <Row label="Step goal">
           <input
             type="number"
+            aria-label="Step goal"
             value={filters.stepThreshold}
             min={0}
             step={500}
             onChange={(e) => set("stepThreshold", Number(e.target.value))}
-            className="bg-foreground/10 border border-foreground/20 rounded px-2 py-1 text-xs text-foreground w-20"
+            className={`${INPUT_CLS} w-24`}
           />
-          <span className="text-xs text-muted-foreground">Heatmap year:</span>
-          {heatmapYears.map((y) => (
-            <PillBtn
-              key={y}
-              active={filters.heatmapYear === y}
-              onClick={() => set("heatmapYear", y)}
-            >
-              {y}
-            </PillBtn>
-          ))}
-        </div>
+          {heatmapYears.length > 0 && (
+            <>
+              <span className="micro-cap ml-2 text-muted-foreground">Heatmap year</span>
+              <Scroll>
+                <Segmented
+                  ariaLabel="Heatmap year"
+                  options={heatmapYears.map((y) => ({ label: String(y), value: String(y) }))}
+                  value={String(filters.heatmapYear)}
+                  onChange={(v) => set("heatmapYear", Number(v))}
+                />
+              </Scroll>
+            </>
+          )}
+        </Row>
       )}
 
       {/* ── Heart tab filters ─────────────────────────────────────── */}
       {activeTab === "Heart" && (
-        <div className="flex flex-wrap gap-2 items-center border-t border-foreground/5 pt-2">
-          <span className="text-xs text-muted-foreground">Show:</span>
+        <Row label="Show">
           {(
             [
               ["avg", "HR Avg"],
@@ -187,7 +214,7 @@ export default function FilterBar({
               ["spo2", "SpO₂"],
             ] as const
           ).map(([key, label]) => (
-            <PillBtn
+            <ToggleChip
               key={key}
               active={filters.heartMetrics[key]}
               onClick={() =>
@@ -201,101 +228,96 @@ export default function FilterBar({
               }
             >
               {label}
-            </PillBtn>
+            </ToggleChip>
           ))}
-        </div>
+        </Row>
       )}
 
       {/* ── Performance tab filters ───────────────────────────────── */}
       {activeTab === "Performance" && workoutTypes.length > 0 && (
-        <div className="flex flex-wrap gap-2 items-center border-t border-foreground/5 pt-2">
-          <span className="text-xs text-muted-foreground shrink-0">Workout types:</span>
-          <PillBtn
+        <Row label="Workout types">
+          <ToggleChip
             active={filters.workoutTypeFilter.length === 0}
             onClick={() => set("workoutTypeFilter", [])}
           >
             All
-          </PillBtn>
+          </ToggleChip>
           {workoutTypes.slice(0, 10).map((t) => (
-            <PillBtn
+            <ToggleChip
               key={t.type}
               active={filters.workoutTypeFilter.includes(t.type)}
               onClick={() => toggleArr("workoutTypeFilter", t.type)}
             >
               {t.type}
-            </PillBtn>
+            </ToggleChip>
           ))}
-        </div>
+        </Row>
       )}
 
       {/* ── Running tab filters ────────────────────────────────────── */}
       {activeTab === "Running" && (
-        <div className="flex flex-wrap gap-2 items-center border-t border-foreground/5 pt-2">
-          <span className="text-xs text-muted-foreground shrink-0">Distance:</span>
+        <Row label="Distance">
           <input
             type="number"
+            aria-label="Minimum distance (km)"
             value={filters.routeMinKm}
             min={0}
             onChange={(e) => set("routeMinKm", Number(e.target.value))}
-            className="bg-foreground/10 border border-foreground/20 rounded px-2 py-1 text-xs text-foreground w-16"
+            className={`${INPUT_CLS} w-20`}
             placeholder="min"
           />
-          <span className="text-xs text-muted-foreground">–</span>
+          <span aria-hidden className="micro-cap text-muted-foreground">–</span>
           <input
             type="number"
+            aria-label="Maximum distance (km)"
             value={filters.routeMaxKm === 9999 ? "" : filters.routeMaxKm}
             min={0}
             onChange={(e) =>
               set("routeMaxKm", e.target.value ? Number(e.target.value) : 9999)
             }
-            className="bg-foreground/10 border border-foreground/20 rounded px-2 py-1 text-xs text-foreground w-16"
+            className={`${INPUT_CLS} w-20`}
             placeholder="max"
           />
-          <span className="text-xs text-muted-foreground">km</span>
+          <span className="micro-cap text-muted-foreground">km</span>
 
           {routeYears.length > 1 && (
             <>
-              <span className="text-xs text-muted-foreground ml-2 shrink-0">Year:</span>
-              <PillBtn
-                active={filters.routeYear === null}
-                onClick={() => set("routeYear", null)}
-              >
-                All
-              </PillBtn>
-              {routeYears.map((y) => (
-                <PillBtn
-                  key={y}
-                  active={filters.routeYear === y}
-                  onClick={() => set("routeYear", filters.routeYear === y ? null : y)}
-                >
-                  {y}
-                </PillBtn>
-              ))}
+              <span className="micro-cap ml-2 text-muted-foreground">Year</span>
+              <Scroll>
+                <Segmented
+                  ariaLabel="Route year"
+                  options={[
+                    { label: "All", value: "all" },
+                    ...routeYears.map((y) => ({ label: String(y), value: String(y) })),
+                  ]}
+                  value={filters.routeYear === null ? "all" : String(filters.routeYear)}
+                  onChange={(v) => set("routeYear", v === "all" ? null : Number(v))}
+                />
+              </Scroll>
             </>
           )}
-        </div>
+        </Row>
       )}
 
       {/* ── ECG tab filters ───────────────────────────────────────── */}
       {activeTab === "ECG" && ecgClasses.length > 0 && (
-        <div className="flex flex-wrap gap-2 items-center border-t border-foreground/5 pt-2">
-          <span className="text-xs text-muted-foreground shrink-0">Classification:</span>
-          <PillBtn
+        <Row label="Classification">
+          <ToggleChip
             active={filters.ecgClassifications.length === 0}
             onClick={() => set("ecgClassifications", [])}
           >
             All
-          </PillBtn>
+          </ToggleChip>
           {ecgClasses.map((c) => (
-            <PillBtn
+            <ToggleChip
               key={c}
               active={filters.ecgClassifications.includes(c)}
               onClick={() => toggleArr("ecgClassifications", c)}
             >
               {c}
-            </PillBtn>
+            </ToggleChip>
           ))}
-        </div>
+        </Row>
       )}
     </div>
   );

@@ -1,15 +1,13 @@
 "use client";
 
-import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 
-const GlobalAnimatedBackground = dynamic(
-  () => import("./GlobalAnimatedBackground"),
-  { ssr: false }
-);
+/**
+ * Lazily loads the monochrome 3D hero scene (client only).
+ * Mounted inside the Hero section — not globally.
+ */
+const HeroScene = dynamic(() => import("./GlobalAnimatedBackground"), { ssr: false });
 
-export default function RouteAwareBackground() {
-  const pathname = usePathname();
-  if (pathname.startsWith("/admin")) return null;
-  return <GlobalAnimatedBackground />;
+export default function HeroBackground() {
+  return <HeroScene />;
 }

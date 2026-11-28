@@ -15,10 +15,8 @@ import {
   PhotoIcon,
   Cog6ToothIcon,
   HeartIcon,
-  ArrowRightStartOnRectangleIcon,
-  Bars3Icon,
-  XMarkIcon,
 } from "@heroicons/react/24/outline";
+import { LogOut, Menu, X } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { cn } from "@/lib/utils";
 
@@ -85,8 +83,11 @@ export default function AdminLayout({
   // Prevent hydration mismatch by not rendering until mounted
   if (!mounted || status === "loading") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-primary" />
+      <div className="flex min-h-screen items-center justify-center bg-background">
+        <span className="inline-flex items-center gap-3 micro-cap text-muted-foreground" role="status">
+          <span aria-hidden className="block size-2.5 bg-foreground animate-blink" />
+          Loading
+        </span>
       </div>
     );
   }
@@ -95,69 +96,76 @@ export default function AdminLayout({
     return null; // Will redirect in useEffect
   }
 
+  const isActivePath = (href: string) =>
+    pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`));
+
+  const currentName =
+    navigation.find((item) => isActivePath(item.href))?.name || "Admin Dashboard";
+
   return (
-    <div className="h-screen flex overflow-hidden bg-background">
+    <div className="flex h-screen overflow-hidden bg-background text-foreground">
       {/* Mobile sidebar */}
       <div
-        className={cn(
-          "fixed inset-0 z-40 flex md:hidden",
-          sidebarOpen ? "" : "hidden"
-        )}
+        className={cn("fixed inset-0 z-40 flex md:hidden", sidebarOpen ? "" : "hidden")}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Admin navigation"
       >
         <div
-          className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+          className="fixed inset-0 bg-background/80"
+          aria-hidden
           onClick={() => setSidebarOpen(false)}
         />
-        <div className="relative flex w-full max-w-xs flex-1 flex-col bg-card border-r border-border">
-          <div className="absolute top-0 right-0 -mr-12 pt-2">
-            <button
-              type="button"
-              className="ml-1 flex h-10 w-10 items-center justify-center rounded-full focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ring"
-              onClick={() => setSidebarOpen(false)}
-            >
-              <XMarkIcon className="h-6 w-6 text-white" />
-            </button>
-          </div>
-          <SidebarContent />
+        <div className="relative flex w-full max-w-xs flex-1 flex-col border-r border-border bg-background">
+          <button
+            type="button"
+            aria-label="Close navigation"
+            className="absolute top-3 right-3 z-10 flex size-11 items-center justify-center border border-border text-foreground transition-colors hover:border-foreground"
+            onClick={() => setSidebarOpen(false)}
+          >
+            <X className="size-5" aria-hidden />
+          </button>
+          {renderSidebar()}
         </div>
       </div>
 
       {/* Static sidebar for desktop */}
       <div className="hidden md:flex md:shrink-0">
-        <div className="flex w-64 flex-col">
-          <SidebarContent />
-        </div>
+        <div className="flex w-64 flex-col">{renderSidebar()}</div>
       </div>
 
       {/* Main content */}
       <div className="flex w-0 flex-1 flex-col overflow-hidden">
         {/* Top navigation */}
-        <div className="relative z-10 flex h-16 shrink-0 border-b border-border bg-card">
+        <div className="relative z-10 flex h-16 shrink-0 border-b border-border bg-background">
           <button
             type="button"
-            className="border-r border-border px-4 text-muted-foreground focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ring md:hidden"
+            aria-label="Open navigation"
+            className="flex w-16 items-center justify-center border-r border-border text-foreground md:hidden"
             onClick={() => setSidebarOpen(true)}
           >
-            <Bars3Icon className="h-6 w-6" />
+            <Menu className="size-5" aria-hidden />
           </button>
-          <div className="flex flex-1 justify-between px-4">
-            <div className="flex flex-1 items-center">
-              <h1 className="text-lg font-display font-semibold text-foreground">
-                {navigation.find((item) => item.href === pathname)?.name ||
-                  "Admin Dashboard"}
-              </h1>
+          <div className="flex flex-1 items-center justify-between gap-4 px-4 md:px-8">
+            <div className="flex min-w-0 items-center gap-3 micro-cap">
+              <span className="hidden text-muted-foreground sm:inline">Admin</span>
+              <span aria-hidden className="hidden h-px w-6 bg-foreground sm:inline-block" />
+              <h1 className="truncate text-foreground">{currentName}</h1>
             </div>
-            <div className="ml-4 flex items-center gap-3 md:ml-6">
+            <div className="flex items-center gap-3">
               <ThemeToggle />
-              <span className="hidden text-sm text-muted-foreground sm:inline">
+              <span className="hidden micro-cap text-muted-foreground sm:inline">
                 {session.user?.name}
               </span>
               <button
+                type="button"
                 onClick={handleSignOut}
                 title="Sign out"
-                className="rounded-md p-2 text-muted-foreground hover:bg-muted hover:text-foreground focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-background focus:ring-ring"
+                aria-label="Sign out"
+                className="inline-flex h-9 items-center gap-2 border border-border px-2.5 text-foreground transition-colors hover:border-foreground"
               >
-                <ArrowRightStartOnRectangleIcon className="h-5 w-5" />
+                <LogOut className="size-4" aria-hidden />
+                <span className="hidden micro-cap lg:inline">Sign out</span>
               </button>
             </div>
           </div>
@@ -165,69 +173,61 @@ export default function AdminLayout({
 
         {/* Page content */}
         <main className="relative flex-1 overflow-y-auto focus:outline-none">
-          <div className="py-6">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-8">
-              {children}
-            </div>
+          <div className="py-8 md:py-12">
+            <div className="mx-auto max-w-7xl px-4 sm:px-6 md:px-8">{children}</div>
           </div>
         </main>
       </div>
     </div>
   );
 
-  function SidebarContent() {
+  function renderSidebar() {
     return (
-      <div className="flex h-0 flex-1 flex-col border-r border-border bg-card">
-        <div className="flex flex-1 flex-col overflow-y-auto pt-5 pb-4">
-          <div className="flex shrink-0 items-center px-4">
-            <h2 className="font-display text-lg font-semibold text-foreground">
-              Admin Panel
-            </h2>
+      <div className="flex h-0 flex-1 flex-col border-r border-border bg-background">
+        <div className="flex flex-1 flex-col overflow-y-auto pt-6 pb-4">
+          <div className="flex h-11 shrink-0 items-center px-6">
+            <p className="display-sm text-foreground">Admin Panel</p>
           </div>
-          <nav className="mt-5 flex-1 space-y-1 px-2">
+          <p className="mt-8 px-6 micro-cap text-ink-mute">Navigation</p>
+          <nav className="mt-3 flex-1 border-t border-border" aria-label="Admin">
             {navigation.map((item) => {
-              const isActive = pathname === item.href;
+              const isActive = isActivePath(item.href);
               return (
                 <Link
                   key={item.name}
                   href={item.href}
                   onClick={() => setSidebarOpen(false)}
+                  aria-current={isActive ? "page" : undefined}
                   className={cn(
-                    "group flex items-center rounded-md px-2 py-2 text-sm font-medium transition-colors",
+                    "group relative flex min-h-11 items-center gap-3 border-b border-border px-6 micro-cap transition-colors duration-200",
                     isActive
-                      ? "bg-primary/10 text-primary"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
                   )}
                 >
-                  <item.icon
+                  <span
+                    aria-hidden
                     className={cn(
-                      "mr-3 h-5 w-5 shrink-0",
-                      isActive
-                        ? "text-primary"
-                        : "text-muted-foreground group-hover:text-foreground"
+                      "absolute inset-y-0 left-0 w-0.5 bg-foreground transition-opacity duration-200",
+                      isActive ? "opacity-100" : "opacity-0"
                     )}
                   />
+                  <item.icon className="size-4 shrink-0" aria-hidden />
                   {item.name}
                 </Link>
               );
             })}
           </nav>
         </div>
-        <div className="flex shrink-0 border-t border-border p-4">
-          <div className="flex items-center">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-primary">
-              <span className="text-sm font-medium text-primary-foreground">
-                {session?.user?.name?.charAt(0) || "A"}
-              </span>
-            </div>
-            <div className="ml-3 min-w-0">
-              <p className="truncate text-sm font-medium text-foreground">
-                {session?.user?.name}
-              </p>
-              <p className="text-xs font-medium text-muted-foreground">
-                Administrator
-              </p>
-            </div>
+        <div className="flex shrink-0 items-center gap-3 border-t border-border px-6 py-4">
+          <div className="flex size-8 shrink-0 items-center justify-center border border-foreground">
+            <span className="micro-cap text-foreground">
+              {session?.user?.name?.charAt(0) || "A"}
+            </span>
+          </div>
+          <div className="min-w-0">
+            <p className="truncate text-sm text-foreground">{session?.user?.name}</p>
+            <p className="micro-cap text-muted-foreground">Administrator</p>
           </div>
         </div>
       </div>

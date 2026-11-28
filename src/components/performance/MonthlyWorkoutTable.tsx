@@ -1,56 +1,71 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { ChevronDown } from "lucide-react";
 import ChartCard from "@/components/ui/ChartCard";
 import type { WorkoutsDetail } from "@/types/health";
 
 interface Props {
   data: WorkoutsDetail | null;
+  index?: string;
 }
 
-export default function MonthlyWorkoutTable({ data }: Props) {
+const TH = "micro-cap pb-3 font-normal text-muted-foreground";
+const TD = "py-2.5 font-mono text-xs tabular-nums";
+
+export default function MonthlyWorkoutTable({ data, index }: Props) {
   const [showAll, setShowAll] = useState(false);
+  const tableId = useId();
   if (!data) return null;
 
   const rows = [...data.monthly_summary].reverse();
   const display = showAll ? rows : rows.slice(0, 12);
 
   return (
-    <ChartCard title="Monthly Workout Summary" subtitle="All workout activity grouped by month">
+    <ChartCard
+      index={index}
+      title="Monthly Workout Summary"
+      subtitle="All workout activity grouped by month"
+      expandable={false}
+    >
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table id={tableId} className="w-full min-w-[560px]">
           <thead>
-            <tr className="text-muted-foreground border-b border-foreground/10">
-              <th className="pb-2 text-left font-medium">Month</th>
-              <th className="pb-2 text-right font-medium">Days</th>
-              <th className="pb-2 text-right font-medium">Sessions</th>
-              <th className="pb-2 text-right font-medium">Total Min</th>
-              <th className="pb-2 text-right font-medium">Calories</th>
-              <th className="pb-2 text-right font-medium">Avg HR</th>
+            <tr className="border-b border-border">
+              <th scope="col" className={`${TH} text-left`}>Month</th>
+              <th scope="col" className={`${TH} text-right`}>Days</th>
+              <th scope="col" className={`${TH} text-right`}>Sessions</th>
+              <th scope="col" className={`${TH} text-right`}>Total Min</th>
+              <th scope="col" className={`${TH} text-right`}>Calories</th>
+              <th scope="col" className={`${TH} text-right`}>Avg HR</th>
             </tr>
           </thead>
           <tbody>
             {display.map((row) => (
-              <tr key={row.month} className="border-b border-foreground/5 hover:bg-foreground/5 transition-colors">
-                <td className="py-1.5 text-foreground/80 font-medium">{row.month}</td>
-                <td className="py-1.5 text-right text-muted-foreground">{row.workout_days}</td>
-                <td className="py-1.5 text-right text-muted-foreground">{row.total_workouts}</td>
-                <td className="py-1.5 text-right text-muted-foreground">{row.total_min?.toLocaleString() ?? "—"}</td>
-                <td className="py-1.5 text-right text-muted-foreground">{row.total_cal?.toLocaleString() ?? "—"}</td>
-                <td className="py-1.5 text-right text-muted-foreground">{row.avg_hr ? `${row.avg_hr} bpm` : "—"}</td>
+              <tr key={row.month} className="border-b border-border transition-colors hover:bg-surface">
+                <th scope="row" className={`${TD} text-left font-normal text-foreground`}>{row.month}</th>
+                <td className={`${TD} text-right text-foreground`}>{row.workout_days}</td>
+                <td className={`${TD} text-right text-muted-foreground`}>{row.total_workouts}</td>
+                <td className={`${TD} text-right text-muted-foreground`}>{row.total_min?.toLocaleString() ?? "—"}</td>
+                <td className={`${TD} text-right text-muted-foreground`}>{row.total_cal?.toLocaleString() ?? "—"}</td>
+                <td className={`${TD} text-right text-muted-foreground`}>{row.avg_hr ? `${row.avg_hr} bpm` : "—"}</td>
               </tr>
             ))}
           </tbody>
         </table>
-        {rows.length > 12 && (
-          <button
-            onClick={() => setShowAll((s) => !s)}
-            className="mt-3 text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 transition-colors"
-          >
-            {showAll ? "Show less" : `Show all ${rows.length} months`}
-          </button>
-        )}
       </div>
+      {rows.length > 12 && (
+        <button
+          type="button"
+          aria-expanded={showAll}
+          aria-controls={tableId}
+          onClick={() => setShowAll((s) => !s)}
+          className="micro-cap mt-4 inline-flex items-center gap-2 border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
+        >
+          {showAll ? "Show less" : `Show all ${rows.length} months`}
+          <ChevronDown aria-hidden className={`size-3.5 transition-transform ${showAll ? "rotate-180" : ""}`} />
+        </button>
+      )}
     </ChartCard>
   );
 }

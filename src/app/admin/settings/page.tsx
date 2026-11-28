@@ -1,16 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  Cog6ToothIcon,
-  GlobeAltIcon,
-  EnvelopeIcon,
-  ChartBarIcon,
-  PaintBrushIcon,
-  ShieldCheckIcon,
-} from "@heroicons/react/24/outline";
+import { BarChart3, Globe, Loader2, Mail, Paintbrush, Settings, ShieldCheck } from "lucide-react";
 import { ISettings } from "@/types";
-import { Card } from "@/components/ui/card";
+import StatusMessage from "@/components/ui/StatusMessage";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -83,68 +76,65 @@ export default function SettingsPage() {
   };
 
   const tabs = [
-    { id: "general", name: "General", icon: GlobeAltIcon },
-    { id: "contact", name: "Contact", icon: EnvelopeIcon },
-    { id: "analytics", name: "Analytics", icon: ChartBarIcon },
-    { id: "appearance", name: "Appearance", icon: PaintBrushIcon },
-    { id: "features", name: "Features", icon: Cog6ToothIcon },
-    { id: "security", name: "Security", icon: ShieldCheckIcon },
+    { id: "general", name: "General", icon: Globe },
+    { id: "contact", name: "Contact", icon: Mail },
+    { id: "analytics", name: "Analytics", icon: BarChart3 },
+    { id: "appearance", name: "Appearance", icon: Paintbrush },
+    { id: "features", name: "Features", icon: Settings },
+    { id: "security", name: "Security", icon: ShieldCheck },
   ];
 
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-primary" />
+        <StatusMessage kind="loading" title="Loading settings" />
       </div>
     );
   }
 
   if (!settings) {
     return (
-      <div className="py-12 text-center text-muted-foreground">
-        Failed to load settings.
-      </div>
+      <StatusMessage kind="error">Failed to load settings.</StatusMessage>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Header */}
-      <div>
-        <h1 className="font-display text-2xl font-bold text-foreground">Settings</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
+      <header className="border-b border-border pb-8">
+        <p className="micro-cap text-muted-foreground">Admin / Configuration</p>
+        <h1 className="mt-3 display-lg text-foreground">Settings</h1>
+        <p className="mt-3 caption text-muted-foreground">
           Configure your portfolio website settings and preferences.
         </p>
-      </div>
+      </header>
 
       {/* Success/Error Messages */}
       {success && (
-        <div className="rounded-md border border-green-500/20 bg-green-500/10 p-4">
-          <p className="text-sm text-green-600 dark:text-green-400">{success}</p>
-        </div>
+        <StatusMessage kind="success">{success}</StatusMessage>
       )}
       {error && (
-        <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4">
-          <p className="text-sm text-destructive">{error}</p>
-        </div>
+        <StatusMessage kind="error">{error}</StatusMessage>
       )}
 
-      <div className="flex flex-col lg:flex-row lg:space-x-8">
+      <div className="flex flex-col lg:flex-row lg:gap-10">
         {/* Sidebar Navigation */}
         <div className="lg:w-64 lg:shrink-0">
-          <nav className="space-y-1">
+          <nav aria-label="Settings sections" className="flex gap-px overflow-x-auto border border-border bg-border lg:flex-col lg:overflow-visible">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => setActiveTab(tab.id)}
+                aria-current={activeTab === tab.id ? "page" : undefined}
                 className={cn(
-                  "flex w-full items-center rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  "relative flex min-h-11 shrink-0 items-center gap-3 bg-background px-4 micro-cap transition-colors lg:w-full",
                   activeTab === tab.id
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "text-foreground before:absolute before:inset-x-0 before:bottom-0 before:h-0.5 before:bg-foreground lg:before:inset-x-auto lg:before:inset-y-0 lg:before:left-0 lg:before:h-auto lg:before:w-0.5"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
-                <tab.icon className="mr-3 h-5 w-5" />
+                <tab.icon className="size-4" aria-hidden />
                 {tab.name}
               </button>
             ))}
@@ -153,7 +143,7 @@ export default function SettingsPage() {
 
         {/* Main Content */}
         <div className="mt-6 flex-1 lg:mt-0">
-          <Card className="py-0">
+          <div className="border border-border">
             {activeTab === "general" && (
               <GeneralSettings settings={settings} onSave={handleSave} saving={saving} />
             )}
@@ -172,7 +162,7 @@ export default function SettingsPage() {
             {activeTab === "security" && (
               <SecuritySettings settings={settings} onSave={handleSave} saving={saving} />
             )}
-          </Card>
+          </div>
         </div>
       </div>
     </div>
@@ -198,16 +188,17 @@ function GeneralSettings({ settings, onSave, saving }: SettingsSectionProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6 p-6">
       <div>
-        <h3 className="text-lg font-medium text-foreground">General Information</h3>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <h2 className="display-md text-foreground">General Information</h2>
+        <p className="mt-2 caption text-muted-foreground">
           Basic information about your website.
         </p>
       </div>
 
       <div className="grid grid-cols-1 gap-6">
         <div className="space-y-2">
-          <Label htmlFor="siteName">Site Name</Label>
+          <Label htmlFor="siteName" className="micro-cap text-muted-foreground">Site Name</Label>
           <Input
+            className="min-h-11"
             type="text"
             id="siteName"
             value={formData.siteName}
@@ -217,7 +208,7 @@ function GeneralSettings({ settings, onSave, saving }: SettingsSectionProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="siteDescription">Site Description</Label>
+          <Label htmlFor="siteDescription" className="micro-cap text-muted-foreground">Site Description</Label>
           <Textarea
             id="siteDescription"
             rows={3}
@@ -228,8 +219,9 @@ function GeneralSettings({ settings, onSave, saving }: SettingsSectionProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="siteUrl">Site URL</Label>
+          <Label htmlFor="siteUrl" className="micro-cap text-muted-foreground">Site URL</Label>
           <Input
+            className="min-h-11"
             type="url"
             id="siteUrl"
             value={formData.siteUrl}
@@ -239,8 +231,9 @@ function GeneralSettings({ settings, onSave, saving }: SettingsSectionProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="siteLogo">Site Logo URL</Label>
+          <Label htmlFor="siteLogo" className="micro-cap text-muted-foreground">Site Logo URL</Label>
           <Input
+            className="min-h-11"
             type="url"
             id="siteLogo"
             value={formData.siteLogo}
@@ -249,8 +242,9 @@ function GeneralSettings({ settings, onSave, saving }: SettingsSectionProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="favicon">Favicon URL</Label>
+          <Label htmlFor="favicon" className="micro-cap text-muted-foreground">Favicon URL</Label>
           <Input
+            className="min-h-11"
             type="url"
             id="favicon"
             value={formData.favicon}
@@ -259,15 +253,16 @@ function GeneralSettings({ settings, onSave, saving }: SettingsSectionProps) {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="resumeUrl">Resume URL</Label>
+          <Label htmlFor="resumeUrl" className="micro-cap text-muted-foreground">Resume URL</Label>
           <Input
+            className="min-h-11"
             type="url"
             id="resumeUrl"
             value={formData.resumeUrl}
             onChange={(e) => setFormData({ ...formData, resumeUrl: e.target.value })}
             placeholder="https://...blob.vercel-storage.com/.../resume.pdf"
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="caption text-ink-mute">
             Upload the PDF in Media Library, then paste its URL here. Powers the
             &quot;Download Resume&quot; button on the About section.
           </p>
@@ -275,7 +270,8 @@ function GeneralSettings({ settings, onSave, saving }: SettingsSectionProps) {
       </div>
 
       <div className="flex justify-end">
-        <Button type="submit" disabled={saving}>
+        <Button type="submit" variant="solid" size="cta" disabled={saving}>
+          {saving && <Loader2 className="animate-spin" aria-hidden />}
           {saving ? "Saving..." : "Save Changes"}
         </Button>
       </div>
@@ -287,11 +283,11 @@ function GeneralSettings({ settings, onSave, saving }: SettingsSectionProps) {
 function ContactSettings({}: SettingsSectionProps) {
   return (
     <div className="p-6">
-      <h3 className="text-lg font-medium text-foreground">Contact Settings</h3>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h2 className="display-md text-foreground">Contact Settings</h2>
+      <p className="mt-2 caption text-muted-foreground">
         Contact information and social media links.
       </p>
-      <div className="mt-6 text-sm text-muted-foreground">
+      <div className="mt-8 border border-dashed border-border p-6 micro-cap text-muted-foreground">
         Contact settings form would go here...
       </div>
     </div>
@@ -301,11 +297,11 @@ function ContactSettings({}: SettingsSectionProps) {
 function AnalyticsSettings({}: SettingsSectionProps) {
   return (
     <div className="p-6">
-      <h3 className="text-lg font-medium text-foreground">Analytics Settings</h3>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h2 className="display-md text-foreground">Analytics Settings</h2>
+      <p className="mt-2 caption text-muted-foreground">
         Configure analytics and tracking.
       </p>
-      <div className="mt-6 text-sm text-muted-foreground">
+      <div className="mt-8 border border-dashed border-border p-6 micro-cap text-muted-foreground">
         Analytics settings form would go here...
       </div>
     </div>
@@ -315,11 +311,11 @@ function AnalyticsSettings({}: SettingsSectionProps) {
 function AppearanceSettings({}: SettingsSectionProps) {
   return (
     <div className="p-6">
-      <h3 className="text-lg font-medium text-foreground">Appearance Settings</h3>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h2 className="display-md text-foreground">Appearance Settings</h2>
+      <p className="mt-2 caption text-muted-foreground">
         Customize the look and feel of your site.
       </p>
-      <div className="mt-6 text-sm text-muted-foreground">
+      <div className="mt-8 border border-dashed border-border p-6 micro-cap text-muted-foreground">
         Appearance settings form would go here...
       </div>
     </div>
@@ -329,11 +325,11 @@ function AppearanceSettings({}: SettingsSectionProps) {
 function FeaturesSettings({}: SettingsSectionProps) {
   return (
     <div className="p-6">
-      <h3 className="text-lg font-medium text-foreground">Feature Settings</h3>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h2 className="display-md text-foreground">Feature Settings</h2>
+      <p className="mt-2 caption text-muted-foreground">
         Enable or disable site features.
       </p>
-      <div className="mt-6 text-sm text-muted-foreground">
+      <div className="mt-8 border border-dashed border-border p-6 micro-cap text-muted-foreground">
         Feature settings form would go here...
       </div>
     </div>
@@ -343,11 +339,11 @@ function FeaturesSettings({}: SettingsSectionProps) {
 function SecuritySettings({}: SettingsSectionProps) {
   return (
     <div className="p-6">
-      <h3 className="text-lg font-medium text-foreground">Security Settings</h3>
-      <p className="mt-1 text-sm text-muted-foreground">
+      <h2 className="display-md text-foreground">Security Settings</h2>
+      <p className="mt-2 caption text-muted-foreground">
         Manage security and maintenance settings.
       </p>
-      <div className="mt-6 text-sm text-muted-foreground">
+      <div className="mt-8 border border-dashed border-border p-6 micro-cap text-muted-foreground">
         Security settings form would go here...
       </div>
     </div>

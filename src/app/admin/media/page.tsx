@@ -1,18 +1,10 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import {
-  CloudArrowUpIcon,
-  TrashIcon,
-  DocumentIcon,
-  PhotoIcon,
-  EyeIcon,
-  ClipboardDocumentIcon,
-  FolderIcon,
-} from "@heroicons/react/24/outline";
+import { Copy, Eye, FileText, Folder, Image as ImageIcon, Loader2, Trash2, UploadCloud } from "lucide-react";
 import { validateFiles, formatFileSize } from "@/lib/utils/fileValidation";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import StatusMessage from "@/components/ui/StatusMessage";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 interface MediaFile {
@@ -190,9 +182,9 @@ export default function MediaPage() {
 
   const getFileIcon = (file: MediaFile) => {
     if (file.pathname.match(/\.(jpg|jpeg|png|gif|webp)$/i)) {
-      return <PhotoIcon className="h-6 w-6 text-blue-500" />;
+      return <ImageIcon className="size-6 text-foreground" aria-hidden />;
     }
-    return <DocumentIcon className="h-6 w-6 text-muted-foreground" />;
+    return <FileText className="size-6 text-muted-foreground" aria-hidden />;
   };
 
   const getDisplayFiles = () => {
@@ -220,39 +212,49 @@ export default function MediaPage() {
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-primary" />
+        <StatusMessage kind="loading" title="Loading media" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Header */}
-      <div className="sm:flex sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-6 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">
-            Media Library
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="micro-cap text-muted-foreground">Admin / Assets</p>
+          <h1 className="mt-3 display-lg text-foreground">Media Library</h1>
+          <p className="mt-3 caption text-muted-foreground">
             Upload, organize, and manage your media files.
           </p>
         </div>
-        <div className="mt-4 flex gap-3 sm:mt-0">
+        <div className="flex flex-wrap gap-3">
           {selectedFiles.size > 0 && (
-            <Button variant="destructive" onClick={handleBulkDelete}>
-              <TrashIcon className="h-4 w-4" />
+            <Button
+              variant="destructive"
+              size="cta"
+              className="button-cap"
+              onClick={handleBulkDelete}
+            >
+              <Trash2 aria-hidden />
               Delete Selected ({selectedFiles.size})
             </Button>
           )}
           <Button
+            variant="solid"
+            size="cta"
             onClick={() => fileInputRef.current?.click()}
             disabled={uploading}
           >
-            <CloudArrowUpIcon className="h-4 w-4" />
+            {uploading ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : (
+              <UploadCloud aria-hidden />
+            )}
             {uploading ? "Uploading..." : "Upload Files"}
           </Button>
         </div>
-      </div>
+      </header>
 
       {/* Hidden file input */}
       <input
@@ -266,15 +268,24 @@ export default function MediaPage() {
 
       {/* Error Message */}
       {error && (
-        <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4">
-          <p className="text-sm whitespace-pre-line text-destructive">{error}</p>
-        </div>
+        <StatusMessage kind="error">
+          <p className="whitespace-pre-line">{error}</p>
+        </StatusMessage>
       )}
 
       {/* Upload Area */}
       <div
-        className="cursor-pointer rounded-lg border-2 border-dashed border-border p-6 text-center transition-colors hover:border-muted-foreground"
+        role="button"
+        tabIndex={0}
+        aria-label="Upload files"
+        className="cursor-pointer border border-dashed border-border p-10 text-center transition-colors hover:border-foreground"
         onClick={() => fileInputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            fileInputRef.current?.click();
+          }
+        }}
         onDrop={(e) => {
           e.preventDefault();
           const files = e.dataTransfer.files;
@@ -293,18 +304,18 @@ export default function MediaPage() {
         onDragOver={(e) => e.preventDefault()}
         onDragEnter={(e) => e.preventDefault()}
       >
-        <CloudArrowUpIcon className="mx-auto h-12 w-12 text-muted-foreground" />
-        <div className="mt-2">
+        <UploadCloud className="mx-auto size-8 text-muted-foreground" aria-hidden />
+        <div className="mt-4 space-y-1">
           <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-primary hover:text-primary/80">
+            <span className="button-cap text-foreground underline underline-offset-4">
               Click to upload
             </span>{" "}
             or drag and drop
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="micro-cap text-muted-foreground">
             PNG, JPG, GIF, PDF, DOC up to 10MB each
           </p>
-          <p className="mt-1 text-xs text-muted-foreground/70">
+          <p className="micro-cap text-ink-mute">
             Files are validated before upload to save time
           </p>
         </div>
@@ -319,7 +330,7 @@ export default function MediaPage() {
       >
         <TabsList variant="line">
           {tabs.map((tab) => (
-            <TabsTrigger key={tab.id} value={tab.id}>
+            <TabsTrigger key={tab.id} value={tab.id} className="micro-cap">
               {tab.name} ({tab.count})
             </TabsTrigger>
           ))}
@@ -327,91 +338,101 @@ export default function MediaPage() {
       </Tabs>
 
       {/* Files Grid */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {getDisplayFiles().map((file) => (
-          <Card key={file.url} className="overflow-hidden py-0">
-            {/* File Preview */}
-            <div className="bg-muted">
-              {file.pathname.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={file.url}
-                  alt={file.name || "Image"}
-                  className="h-32 w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-32 w-full items-center justify-center">
-                  {getFileIcon(file)}
+      {getDisplayFiles().length > 0 && (
+        <div className="hairline-grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          {getDisplayFiles().map((file) => {
+            const fileName = file.name || file.pathname.split("/").pop();
+            const checked = selectedFiles.has(file.url);
+            return (
+              <article key={file.url} className="flex flex-col">
+                {/* File Preview */}
+                <div className="border-b border-border bg-surface">
+                  {file.pathname.match(/\.(jpg|jpeg|png|gif|webp)$/i) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={file.url}
+                      alt={file.name || "Image"}
+                      className="h-32 w-full object-cover grayscale"
+                    />
+                  ) : (
+                    <div className="flex h-32 w-full items-center justify-center">
+                      {getFileIcon(file)}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            {/* File Info */}
-            <div className="p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0 flex-1">
-                  <h3 className="truncate text-sm font-medium text-foreground">
-                    {file.name || file.pathname.split("/").pop()}
-                  </h3>
-                  <p className="mt-1 text-xs text-muted-foreground">
-                    {formatFileSize(file.size)}
-                  </p>
+                {/* File Info */}
+                <div className="flex flex-1 flex-col p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate text-sm font-semibold text-foreground">
+                        {fileName}
+                      </h3>
+                      <p className="mt-1 micro-cap text-muted-foreground">
+                        {formatFileSize(file.size)}
+                      </p>
+                    </div>
+                    <input
+                      type="checkbox"
+                      aria-label={`Select ${fileName}`}
+                      checked={checked}
+                      onChange={(e) => {
+                        const newSelected = new Set(selectedFiles);
+                        if (e.target.checked) {
+                          newSelected.add(file.url);
+                        } else {
+                          newSelected.delete(file.url);
+                        }
+                        setSelectedFiles(newSelected);
+                      }}
+                      className="size-4 shrink-0 accent-foreground"
+                    />
+                  </div>
+
+                  {/* Actions */}
+                  <div className="mt-4 flex flex-wrap items-center gap-2">
+                    <Button
+                      variant="hairline"
+                      className="min-h-9 flex-1 gap-1.5 micro-cap"
+                      onClick={() => copyToClipboard(file.url)}
+                    >
+                      <Copy className="size-3.5" aria-hidden />
+                      Copy URL
+                    </Button>
+                    <Button
+                      variant="hairline"
+                      size="icon"
+                      className="size-9"
+                      aria-label={`View ${fileName}`}
+                      render={
+                        <a href={file.url} target="_blank" rel="noopener noreferrer" />
+                      }
+                    >
+                      <Eye className="size-3.5" aria-hidden />
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      className="min-h-9 gap-1.5 micro-cap"
+                      aria-label={`Delete ${fileName}`}
+                      onClick={() => handleDelete(file.url)}
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                      Delete
+                    </Button>
+                  </div>
                 </div>
-                <input
-                  type="checkbox"
-                  checked={selectedFiles.has(file.url)}
-                  onChange={(e) => {
-                    const newSelected = new Set(selectedFiles);
-                    if (e.target.checked) {
-                      newSelected.add(file.url);
-                    } else {
-                      newSelected.delete(file.url);
-                    }
-                    setSelectedFiles(newSelected);
-                  }}
-                  className="h-4 w-4 shrink-0 rounded border-input text-primary accent-primary focus:ring-ring"
-                />
-              </div>
-
-              {/* Actions */}
-              <div className="mt-3 flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1"
-                  onClick={() => copyToClipboard(file.url)}
-                >
-                  <ClipboardDocumentIcon className="h-3 w-3" />
-                  Copy URL
-                </Button>
-                <Button
-                  variant="outline"
-                  size="icon-sm"
-                  render={
-                    <a href={file.url} target="_blank" rel="noopener noreferrer" />
-                  }
-                >
-                  <EyeIcon className="h-3 w-3" />
-                </Button>
-                <Button
-                  variant="destructive"
-                  size="icon-sm"
-                  onClick={() => handleDelete(file.url)}
-                >
-                  <TrashIcon className="h-3 w-3" />
-                </Button>
-              </div>
-            </div>
-          </Card>
-        ))}
-      </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       {/* Empty State */}
       {getDisplayFiles().length === 0 && (
-        <div className="py-12 text-center">
-          <FolderIcon className="mx-auto h-12 w-12 text-muted-foreground" />
-          <h3 className="mt-2 text-sm font-medium text-foreground">No files</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+        <div className="border border-dashed border-border py-12 text-center">
+          <Folder className="mx-auto size-8 text-muted-foreground" aria-hidden />
+          <h3 className="mt-3 display-sm text-foreground">No files</h3>
+          <p className="mt-1 caption text-muted-foreground">
             Get started by uploading your first file.
           </p>
         </div>

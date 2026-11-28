@@ -4,7 +4,6 @@ import { useState, useEffect, useCallback } from "react";
 import {
   PlusIcon,
   PencilIcon,
-  TrashIcon,
   CheckIcon,
   XMarkIcon,
   MagnifyingGlassIcon,
@@ -14,7 +13,8 @@ import { ITestimonial } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import StatusMessage from "@/components/ui/StatusMessage";
+import { Trash2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -136,14 +136,15 @@ export default function TestimonialsPage() {
 
   const renderStars = (rating: number) => {
     return (
-      <div className="flex items-center">
+      <div className="mt-1 flex items-center gap-0.5" aria-label={`${rating} out of 5 stars`}>
         {[1, 2, 3, 4, 5].map((star) => (
           <StarIcon
             key={star}
-            className={`h-4 w-4 ${
+            aria-hidden
+            className={`size-3.5 ${
               star <= rating
-                ? "fill-current text-amber-400"
-                : "text-muted-foreground/40"
+                ? "fill-current text-foreground"
+                : "text-ink-mute"
             }`}
           />
         ))}
@@ -153,37 +154,39 @@ export default function TestimonialsPage() {
 
   if (loading && testimonials.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-primary" />
+      <div className="py-16">
+        <StatusMessage kind="loading" title="Loading testimonials" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Header */}
-      <div className="sm:flex sm:items-center sm:justify-between">
+      <div className="sm:flex sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">
+          <p className="micro-cap text-muted-foreground">Admin / Social proof</p>
+          <h1 className="mt-3 display-lg text-foreground">
             Testimonials
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-3 caption text-muted-foreground">
             Manage client testimonials and reviews for your portfolio.
           </p>
         </div>
         <div className="mt-4 sm:mt-0">
           <Button
+            variant="solid"
+            size="cta"
             onClick={() => alert("Add testimonial form would open here")}
           >
-            <PlusIcon className="h-4 w-4" />
+            <PlusIcon className="size-3.5" aria-hidden />
             Add Testimonial
           </Button>
         </div>
       </div>
 
       {/* Filters */}
-      <Card>
-        <CardContent>
+      <div className="border-y border-border py-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="search" className="sr-only">
@@ -194,7 +197,7 @@ export default function TestimonialsPage() {
                 <Input
                   type="text"
                   id="search"
-                  className="pl-8"
+                  className="min-h-11 pl-8"
                   placeholder="Search testimonials..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -209,7 +212,7 @@ export default function TestimonialsPage() {
                 value={statusFilter}
                 onValueChange={(value) => setStatusFilter((value as string) ?? "all")}
               >
-                <SelectTrigger id="status" className="w-full">
+                <SelectTrigger id="status" className="min-h-11 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -221,51 +224,49 @@ export default function TestimonialsPage() {
               </Select>
             </div>
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Error Message */}
       {error && (
-        <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4">
-          <p className="text-sm text-destructive">{error}</p>
-        </div>
+        <StatusMessage kind="error">
+          <p>{error}</p>
+        </StatusMessage>
       )}
 
       {/* Testimonials Grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <div className="hairline-grid grid-cols-1 lg:grid-cols-2">
         {testimonials.length === 0 ? (
-          <div className="col-span-full py-12 text-center text-muted-foreground">
+          <div className="col-span-full py-16 text-center micro-cap text-muted-foreground">
             {searchTerm || statusFilter !== "all"
               ? "No testimonials found matching your criteria."
               : "No testimonials yet. Add your first testimonial!"}
           </div>
         ) : (
           testimonials.map((testimonial) => (
-            <Card key={testimonial._id}>
-              <CardContent className="space-y-4">
+            <article key={testimonial._id} className="flex flex-col gap-4 p-6">
                 {/* Header */}
-                <div className="flex items-start justify-between">
+                <div className="flex items-start justify-between gap-4">
                   <div className="flex items-center gap-3">
                     {testimonial.avatar ? (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img
-                        className="h-12 w-12 rounded-full object-cover"
+                        className="size-12 border border-border object-cover grayscale"
                         src={testimonial.avatar}
                         alt={testimonial.name}
                       />
                     ) : (
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-muted">
-                        <span className="text-lg font-medium text-foreground">
+                      <div className="flex size-12 items-center justify-center border border-border bg-surface">
+                        <span className="display-sm text-foreground">
                           {testimonial.name.charAt(0)}
                         </span>
                       </div>
                     )}
                     <div>
-                      <h3 className="text-lg font-medium text-foreground">
+                      <h3 className="display-sm text-foreground">
                         {testimonial.name}
                       </h3>
                       {testimonial.position && testimonial.company && (
-                        <p className="text-sm text-muted-foreground">
+                        <p className="caption text-muted-foreground">
                           {testimonial.position} at {testimonial.company}
                         </p>
                       )}
@@ -279,61 +280,61 @@ export default function TestimonialsPage() {
                 </div>
 
                 {/* Content */}
-                <p className="text-sm leading-relaxed text-muted-foreground">
+                <p className="flex-1 body-lg text-muted-foreground">
                   &ldquo;{testimonial.content}&rdquo;
                 </p>
 
                 {/* Footer */}
-                <div className="flex items-center justify-between border-t border-border pt-4">
-                  <div className="text-xs text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
+                  <div className="micro-cap text-muted-foreground">
                     {new Date(testimonial.createdAt).toLocaleDateString()}
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     {testimonial.status === "pending" && (
                       <>
                         <Button
-                          variant="ghost"
+                          variant="hairline"
                           size="sm"
-                          className="text-green-600 hover:bg-green-500/10 hover:text-green-600 dark:text-green-400"
                           onClick={() =>
                             handleStatusUpdate(testimonial._id, "approved")
                           }
                         >
-                          <CheckIcon className="h-4 w-4" />
+                          <CheckIcon className="size-3.5" aria-hidden />
                           Approve
                         </Button>
                         <Button
-                          variant="ghost"
+                          variant="hairline"
                           size="sm"
-                          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
                           onClick={() =>
                             handleStatusUpdate(testimonial._id, "rejected")
                           }
                         >
-                          <XMarkIcon className="h-4 w-4" />
+                          <XMarkIcon className="size-3.5" aria-hidden />
                           Reject
                         </Button>
                       </>
                     )}
                     <Button
-                      variant="ghost"
-                      size="icon-sm"
+                      variant="hairline"
+                      size="sm"
                       onClick={() => alert("Edit testimonial form would open here")}
+                      aria-label={`Edit testimonial from ${testimonial.name}`}
                     >
-                      <PencilIcon className="h-4 w-4" />
+                      <PencilIcon className="size-3.5" aria-hidden />
+                      Edit
                     </Button>
                     <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      variant="destructive"
+                      size="sm"
                       onClick={() => handleDelete(testimonial._id)}
+                      aria-label={`Delete testimonial from ${testimonial.name}`}
                     >
-                      <TrashIcon className="h-4 w-4" />
+                      <Trash2 className="size-3.5" aria-hidden />
+                      Delete
                     </Button>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+            </article>
           ))
         )}
       </div>
@@ -341,7 +342,7 @@ export default function TestimonialsPage() {
       {/* Pagination */}
       {pagination.pages > 1 && (
         <div className="flex items-center justify-between border-t border-border pt-4">
-          <p className="text-sm text-muted-foreground">
+          <p className="micro-cap text-muted-foreground">
             Showing{" "}
             <span className="font-medium text-foreground">
               {(currentPage - 1) * pagination.limit + 1}
@@ -358,7 +359,7 @@ export default function TestimonialsPage() {
           </p>
           <div className="flex gap-2">
             <Button
-              variant="outline"
+              variant="hairline"
               size="sm"
               onClick={() => setCurrentPage(currentPage - 1)}
               disabled={!pagination.hasPrev}
@@ -366,7 +367,7 @@ export default function TestimonialsPage() {
               Previous
             </Button>
             <Button
-              variant="outline"
+              variant="hairline"
               size="sm"
               onClick={() => setCurrentPage(currentPage + 1)}
               disabled={!pagination.hasNext}

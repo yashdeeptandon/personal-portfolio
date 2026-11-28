@@ -51,7 +51,9 @@ export interface GitHubGraphQLResponse {
         totalIssueContributions: number;
         totalPullRequestContributions: number;
         totalPullRequestReviewContributions: number;
+        contributionYears: number[];
       };
+      pinnedItems: { nodes: Array<GitHubGraphQLRepoNode | Record<string, never>> };
       repos: { nodes: GitHubGraphQLRepoNode[] };
     } | null;
     prsMerged: { issueCount: number };

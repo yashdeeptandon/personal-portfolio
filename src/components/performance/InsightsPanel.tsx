@@ -80,43 +80,45 @@ function buildInsights(kpis: HealthKPIs): Insight[] {
   return insights;
 }
 
-const borderColor: Record<Insight["color"], string> = {
-  green: "border-green-500",
-  amber: "border-amber-500 dark:border-amber-400",
-  red: "border-red-500",
-  indigo: "border-indigo-500",
-};
-
-const dotColor: Record<Insight["color"], string> = {
-  green: "bg-green-500",
-  amber: "bg-amber-500 dark:bg-amber-400",
-  red: "bg-red-500",
-  indigo: "bg-indigo-500",
+/**
+ * Monochrome tone: the original green/indigo/amber/red signal is carried by
+ * a mark + label instead of hue.
+ */
+const TONE: Record<Insight["color"], { label: string; mark: string }> = {
+  green: { label: "Strong", mark: "bg-foreground border-foreground" },
+  indigo: { label: "Steady", mark: "bg-muted-foreground border-muted-foreground" },
+  amber: { label: "Watch", mark: "bg-transparent border-foreground" },
+  red: { label: "Alert", mark: "bg-transparent border-foreground border-dashed" },
 };
 
 interface Props {
   kpis: HealthKPIs;
+  index?: string;
 }
 
-export default function InsightsPanel({ kpis }: Props) {
+export default function InsightsPanel({ kpis, index }: Props) {
   const insights = buildInsights(kpis);
 
   return (
-    <div className="rounded-xl border border-foreground/10 bg-foreground/5 backdrop-blur-xs p-5">
-      <h3 className="text-sm font-semibold text-foreground tracking-wide mb-4">
+    <section aria-label="Automated insights" className="border border-border bg-background p-5 md:p-6">
+      <h3 className="display-sm mb-5 flex items-baseline gap-3 text-foreground">
+        {index && <span className="micro-cap font-normal text-muted-foreground">{index}</span>}
         Automated Insights
       </h3>
-      <div className="grid sm:grid-cols-2 gap-3">
-        {insights.map((ins, i) => (
-          <div
-            key={i}
-            className={`flex gap-3 items-start rounded-lg border-l-2 ${borderColor[ins.color]} bg-foreground/3 px-3 py-2.5`}
-          >
-            <div className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${dotColor[ins.color]}`} />
-            <p className="text-sm text-foreground/80 leading-snug">{ins.text}</p>
-          </div>
-        ))}
-      </div>
-    </div>
+      <ul className="hairline-grid sm:grid-cols-2 sm:[&>*:last-child:nth-child(odd)]:col-span-2">
+        {insights.map((ins, i) => {
+          const tone = TONE[ins.color];
+          return (
+            <li key={i} className="flex items-start gap-3 px-4 py-4 transition-colors hover:bg-surface">
+              <span aria-hidden className={`mt-1.5 block size-2 shrink-0 border ${tone.mark}`} />
+              <div className="min-w-0">
+                <p className="micro-cap text-muted-foreground">{tone.label}</p>
+                <p className="mt-1 text-sm leading-snug text-foreground">{ins.text}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
   );
 }

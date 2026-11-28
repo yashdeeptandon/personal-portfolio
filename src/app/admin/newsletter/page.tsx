@@ -1,14 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  MagnifyingGlassIcon,
-  TrashIcon,
-  EnvelopeIcon,
-  UserGroupIcon,
-  ChartBarIcon,
-} from "@heroicons/react/24/outline";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { AlertTriangle, Check, Mail, MailMinus, Search, Trash2, Users } from "lucide-react";
+import StatusMessage from "@/components/ui/StatusMessage";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -54,10 +48,10 @@ const STATUS_BADGE: Record<string, BadgeVariant> = {
 };
 
 const SOURCE_BADGE: Record<string, BadgeVariant> = {
-  website: "info",
-  blog: "info",
-  social: "info",
-  referral: "info",
+  website: "outline",
+  blog: "outline",
+  social: "outline",
+  referral: "outline",
 };
 
 const NewsletterManagement = () => {
@@ -147,150 +141,135 @@ const NewsletterManagement = () => {
   };
 
   const statCards = [
-    { label: "Total Subscribers", value: pagination.total, icon: UserGroupIcon, color: "text-muted-foreground" },
-    { label: "Active", value: stats.active, icon: ChartBarIcon, color: "text-green-500" },
-    { label: "Unsubscribed", value: stats.unsubscribed, icon: EnvelopeIcon, color: "text-muted-foreground" },
-    { label: "Bounced", value: stats.bounced, icon: ChartBarIcon, color: "text-red-500" },
+    { label: "Total Subscribers", value: pagination.total, icon: Users },
+    { label: "Active", value: stats.active, icon: Check },
+    { label: "Unsubscribed", value: stats.unsubscribed, icon: MailMinus },
+    { label: "Bounced", value: stats.bounced, icon: AlertTriangle },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Header */}
-      <div>
-        <h1 className="font-display text-2xl font-bold text-foreground">
-          Newsletter Management
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+      <header className="border-b border-border pb-8">
+        <p className="micro-cap text-muted-foreground">Admin / Audience</p>
+        <h1 className="mt-3 display-lg text-foreground">Newsletter Management</h1>
+        <p className="mt-3 caption text-muted-foreground">
           Manage newsletter subscribers and send updates
         </p>
-      </div>
+      </header>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="hairline-grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         {statCards.map((card) => (
-          <Card key={card.label}>
-            <CardContent>
-              <div className="flex items-center">
-                <card.icon className={`h-6 w-6 shrink-0 ${card.color}`} />
-                <div className="ml-5 w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-muted-foreground">
-                    {card.label}
-                  </p>
-                  <p className="text-lg font-medium text-foreground">
-                    {card.value}
-                  </p>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <div key={card.label} className="p-6">
+            <div className="flex items-center justify-between micro-cap text-muted-foreground">
+              <span>{card.label}</span>
+              <card.icon className="size-4" aria-hidden />
+            </div>
+            <p className="mt-6 metric text-5xl text-foreground">{card.value}</p>
+          </div>
         ))}
       </div>
 
       {/* Filters */}
-      <Card>
-        <CardContent>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="space-y-2">
-              <Label htmlFor="search" className="sr-only">
-                Search
-              </Label>
-              <div className="relative">
-                <MagnifyingGlassIcon className="pointer-events-none absolute top-1/2 left-2.5 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  type="text"
-                  id="search"
-                  className="pl-8"
-                  placeholder="Search subscribers..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="status" className="sr-only">
-                Status
-              </Label>
-              <Select
-                value={statusFilter}
-                onValueChange={(value) => setStatusFilter((value as string) ?? "all")}
-              >
-                <SelectTrigger id="status" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Status</SelectItem>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="unsubscribed">Unsubscribed</SelectItem>
-                  <SelectItem value="bounced">Bounced</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="source" className="sr-only">
-                Source
-              </Label>
-              <Select
-                value={sourceFilter}
-                onValueChange={(value) => setSourceFilter((value as string) ?? "all")}
-              >
-                <SelectTrigger id="source" className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">All Sources</SelectItem>
-                  <SelectItem value="website">Website</SelectItem>
-                  <SelectItem value="blog">Blog</SelectItem>
-                  <SelectItem value="social">Social</SelectItem>
-                  <SelectItem value="referral">Referral</SelectItem>
-                </SelectContent>
-              </Select>
+      <section aria-label="Filters" className="border border-border p-5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div className="space-y-2">
+            <Label htmlFor="search" className="micro-cap text-muted-foreground">
+              Search
+            </Label>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+                aria-hidden
+              />
+              <Input
+                type="text"
+                id="search"
+                className="min-h-11 pl-9"
+                placeholder="Search subscribers..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+              />
             </div>
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="space-y-2">
+            <Label htmlFor="status" className="micro-cap text-muted-foreground">
+              Status
+            </Label>
+            <Select
+              value={statusFilter}
+              onValueChange={(value) => setStatusFilter((value as string) ?? "all")}
+            >
+              <SelectTrigger id="status" className="min-h-11 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="active">Active</SelectItem>
+                <SelectItem value="unsubscribed">Unsubscribed</SelectItem>
+                <SelectItem value="bounced">Bounced</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="source" className="micro-cap text-muted-foreground">
+              Source
+            </Label>
+            <Select
+              value={sourceFilter}
+              onValueChange={(value) => setSourceFilter((value as string) ?? "all")}
+            >
+              <SelectTrigger id="source" className="min-h-11 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Sources</SelectItem>
+                <SelectItem value="website">Website</SelectItem>
+                <SelectItem value="blog">Blog</SelectItem>
+                <SelectItem value="social">Social</SelectItem>
+                <SelectItem value="referral">Referral</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+        </div>
+      </section>
 
       {/* Error Message */}
-      {error && (
-        <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4">
-          <p className="text-destructive">{error}</p>
-        </div>
-      )}
+      {error && <StatusMessage kind="error">{error}</StatusMessage>}
 
       {/* Newsletter List */}
-      <Card className="overflow-hidden py-0">
-        <CardHeader className="border-b border-border py-5">
-          <CardTitle>Newsletter Subscribers</CardTitle>
-          <CardDescription>Manage your newsletter subscriber list</CardDescription>
-        </CardHeader>
+      <section className="border border-border">
+        <div className="border-b border-border px-5 py-5">
+          <h2 className="display-sm text-foreground">Newsletter Subscribers</h2>
+          <p className="mt-1 caption text-muted-foreground">
+            Manage your newsletter subscriber list
+          </p>
+        </div>
 
         {loading ? (
-          <div className="p-6 text-center">
-            <div className="mx-auto h-8 w-8 animate-spin rounded-full border-2 border-border border-t-primary" />
-            <p className="mt-2 text-sm text-muted-foreground">
-              Loading subscribers...
-            </p>
+          <div className="p-6">
+            <StatusMessage kind="loading" title="Loading subscribers..." />
           </div>
         ) : newsletters.length === 0 ? (
-          <div className="p-6 text-center">
-            <EnvelopeIcon className="mx-auto h-12 w-12 text-muted-foreground" />
-            <h3 className="mt-2 text-sm font-medium text-foreground">
-              No subscribers found
-            </h3>
-            <p className="mt-1 text-sm text-muted-foreground">
+          <div className="p-10 text-center">
+            <Mail className="mx-auto size-8 text-muted-foreground" aria-hidden />
+            <h3 className="mt-3 display-sm text-foreground">No subscribers found</h3>
+            <p className="mt-1 caption text-muted-foreground">
               No newsletter subscribers match your current filters.
             </p>
           </div>
         ) : (
           <ul className="divide-y divide-border">
             {newsletters.map((newsletter) => (
-              <li key={newsletter._id} className="px-4 py-4 sm:px-6">
-                <div className="flex items-center justify-between gap-4">
+              <li key={newsletter._id} className="px-5 py-5">
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-foreground">
+                        <p className="truncate text-sm font-semibold text-foreground">
                           {newsletter.name || newsletter.email}
                         </p>
                         {newsletter.name && (
@@ -308,18 +287,16 @@ const NewsletterManagement = () => {
                         </Badge>
                       </div>
                     </div>
-                    <p className="mt-2 text-sm text-muted-foreground">
-                      Subscribed: {formatDate(newsletter.subscribedAt)}
+                    <p className="mt-2 micro-cap text-muted-foreground">
+                      Subscribed {formatDate(newsletter.subscribedAt)}
                       {newsletter.unsubscribedAt && (
                         <span className="ml-2">
-                          • Unsubscribed: {formatDate(newsletter.unsubscribedAt)}
+                          / Unsubscribed {formatDate(newsletter.unsubscribedAt)}
                         </span>
                       )}
                     </p>
-                    <div className="mt-1 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
-                      <span>
-                        Blog: {newsletter.preferences.blogUpdates ? "✓" : "✗"}
-                      </span>
+                    <div className="mt-1 flex flex-wrap items-center gap-4 micro-cap text-ink-mute">
+                      <span>Blog: {newsletter.preferences.blogUpdates ? "✓" : "✗"}</span>
                       <span>
                         Projects: {newsletter.preferences.projectUpdates ? "✓" : "✗"}
                       </span>
@@ -330,10 +307,12 @@ const NewsletterManagement = () => {
                   </div>
                   <Button
                     variant="destructive"
-                    size="icon-sm"
+                    className="min-h-11 gap-2 px-4 button-cap"
                     onClick={() => handleDelete(newsletter._id)}
+                    aria-label={`Delete ${newsletter.email}`}
                   >
-                    <TrashIcon className="h-4 w-4" />
+                    <Trash2 aria-hidden />
+                    Delete
                   </Button>
                 </div>
               </li>
@@ -343,34 +322,30 @@ const NewsletterManagement = () => {
 
         {/* Pagination */}
         {pagination.pages > 1 && (
-          <div className="flex items-center justify-between border-t border-border px-4 py-3 sm:px-6">
-            <p className="text-sm text-muted-foreground">
+          <div className="flex flex-col gap-3 border-t border-border px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <p className="micro-cap text-muted-foreground">
               Showing{" "}
-              <span className="font-medium text-foreground">
+              <span className="text-foreground">
                 {(pagination.page - 1) * pagination.limit + 1}
               </span>{" "}
               to{" "}
-              <span className="font-medium text-foreground">
+              <span className="text-foreground">
                 {Math.min(pagination.page * pagination.limit, pagination.total)}
               </span>{" "}
-              of{" "}
-              <span className="font-medium text-foreground">
-                {pagination.total}
-              </span>{" "}
-              results
+              of <span className="text-foreground">{pagination.total}</span> results
             </p>
             <div className="flex gap-2">
               <Button
-                variant="outline"
-                size="sm"
+                variant="hairline"
+                className="min-h-11 button-cap"
                 onClick={() => fetchNewsletters(pagination.page - 1)}
                 disabled={!pagination.hasPrev}
               >
                 Previous
               </Button>
               <Button
-                variant="outline"
-                size="sm"
+                variant="hairline"
+                className="min-h-11 button-cap"
                 onClick={() => fetchNewsletters(pagination.page + 1)}
                 disabled={!pagination.hasNext}
               >
@@ -379,7 +354,7 @@ const NewsletterManagement = () => {
             </div>
           </div>
         )}
-      </Card>
+      </section>
     </div>
   );
 };

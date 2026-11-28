@@ -82,6 +82,23 @@ export interface GitHubReposData {
   repos: GitHubRepoSummary[];
 }
 
+export interface GitHubPinnedData {
+  repos: GitHubRepoSummary[];
+}
+
+export interface GitHubYearlyTotals {
+  year: number;
+  contributions: number;
+  commits: number;
+  pullRequests: number;
+  reviews: number;
+  issues: number;
+}
+
+export interface GitHubHistoryData {
+  years: GitHubYearlyTotals[];
+}
+
 export interface GitHubLanguagesData {
   languages: Array<{ name: string; bytes: number; pct: number }>;
 }
@@ -139,6 +156,37 @@ export interface WakaTimeBreakdownData {
   editors: WakaTimeBreakdownEntry[];
   projects: WakaTimeBreakdownEntry[];
   categories: WakaTimeBreakdownEntry[];
+  /** Libraries/frameworks detected in edited code (last 30 days). */
+  dependencies?: WakaTimeBreakdownEntry[];
+}
+
+/**
+ * AI-assisted coding activity (last 30 days). Cost fields from the WakaTime
+ * API are deliberately not stored.
+ */
+export interface WakaTimeAiData {
+  range: "last_30_days";
+  sessions: number;
+  promptEvents: number;
+  aiLineChanges: number;
+  aiAdditions: number;
+  aiDeletions: number;
+  humanAdditions: number;
+  humanDeletions: number;
+  models: Array<{ name: string; lines: number }>;
+}
+
+export interface WakaTimeGoal {
+  id: string;
+  title: string;
+  status: string;
+  targetSeconds: number;
+  /** Most recent periods, oldest → newest. */
+  periods: Array<{ label: string; actualSeconds: number; goalSeconds: number; status: string }>;
+}
+
+export interface WakaTimeGoalsData {
+  goals: WakaTimeGoal[];
 }
 
 export interface DataSourceInfo {
@@ -183,6 +231,8 @@ export interface GithubSectionData {
   repos: GitHubReposData | null;
   languages: GitHubLanguagesData | null;
   ossContributions: GitHubOssContributionsData | null;
+  pinned: GitHubPinnedData | null;
+  history: GitHubHistoryData | null;
   dataSource: DataSourceInfo;
 }
 
@@ -224,6 +274,8 @@ export interface WakatimeSectionData {
   summary: WakaTimeSummaryData | null;
   activity: WakaTimeActivityData | null;
   breakdown: WakaTimeBreakdownData | null;
+  ai: WakaTimeAiData | null;
+  goals: WakaTimeGoalsData | null;
   dataSource: DataSourceInfo;
 }
 

@@ -4,24 +4,36 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  --font-sans: var(--font-jetbrains-mono), monospace;
-  --font-mono: var(--font-jetbrains-mono), monospace;
-  --font-display: var(--font-space-grotesk), sans-serif;
+/*
+  ─────────────────────────────────────────────────────────────────────────────
+  DESIGN SYSTEM — monochrome, SpaceX-inspired (see /getdesign.md)
+  Single source of truth. Components consume tokens + the composite type
+  utilities below; no component should hardcode a colour.
+  ─────────────────────────────────────────────────────────────────────────────
+*/
 
+@theme {
+  /* ── Typography ─────────────────────────────────────────────────────────── */
+  --font-sans: var(--font-roboto-flex), "Arial Narrow", Arial, sans-serif;
+  --font-display: var(--font-roboto-flex), "Arial Narrow", Arial, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* ── Colour bridges (shadcn + Tailwind utilities) ───────────────────────── */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-ink-mute: var(--ink-mute);
   --color-card: var(--card);
   --color-card-foreground: var(--card-foreground);
-
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
-
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
@@ -30,133 +42,155 @@
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
-
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
 
-  --radius-xl: calc(var(--radius) + 4px);
-  --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  /* ── Radius: sharp by default. Pill reserved for ghost CTAs. ───────────── */
+  --radius-xs: 4px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --radius-xl: 0px;
+  --radius-2xl: 0px;
+  --radius-3xl: 0px;
+  --radius-pill: 9999px;
 
+  /* ── Extra breakpoints from the spec (Tailwind defaults kept) ───────────── */
+  --breakpoint-xs: 600px;
+  --breakpoint-laptop: 961px;
+  --breakpoint-wide: 1500px;
+
+  /* ── Motion ─────────────────────────────────────────────────────────────── */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
   --animate-shimmer: shimmer 1.6s infinite;
+  --animate-blink: blink 1.1s steps(1) infinite;
+  --animate-pulse-square: pulse-square 2.4s var(--ease-out-expo) infinite;
 
   @keyframes shimmer {
-    100% {
-      transform: translateX(100%);
-    }
+    100% { transform: translateX(100%); }
+  }
+  @keyframes blink {
+    50% { opacity: 0; }
+  }
+  @keyframes pulse-square {
+    0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--foreground) 40%, transparent); }
+    70% { box-shadow: 0 0 0 6px transparent; }
+    100% { box-shadow: 0 0 0 0 transparent; }
   }
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
-@layer base {
-  *,
-  ::after,
-  ::before,
-  ::backdrop,
-  ::file-selector-button {
-    border-color: var(--color-gray-200, currentcolor);
-  }
-  * {
-    @apply border-border outline-ring/50;
-  }
-}
-
-/* ── Light mode (default) ───────────────────────────────────────────────── */
+/* ── Light theme ────────────────────────────────────────────────────────── */
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #ffffff;
+  --foreground: #000000;
+  --surface: #f6f6f9;
+  --surface-2: #f0f0fa;
+  --foreground-mute: #1a1a1d;
+  --muted: #f0f0fa;
+  --muted-foreground: #5a5a5f;
+  --ink-mute: #8a8a90;
+  --border: #e0e0e8;
+  --border-strong: #000000;
+  --input: #e0e0e8;
+  --ring: #000000;
 
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #6366f1;
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
   --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card-foreground: #000000;
   --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --radius: 0.5rem;
-
-  --primary: #4f46e5;
+  --popover-foreground: #000000;
+  --primary: #000000;
   --primary-foreground: #ffffff;
-  --secondary: #f1f5f9;
-  --secondary-foreground: #0f172a;
-  --accent: #eef2ff;
-  --accent-foreground: #4338ca;
-  --destructive: #dc2626;
+  --secondary: #f0f0fa;
+  --secondary-foreground: #000000;
+  --accent: #f0f0fa;
+  --accent-foreground: #000000;
+  --destructive: #000000;
   --destructive-foreground: #ffffff;
 
-  /* Chart colours — vibrant, work on both themes */
-  --chart-1: #6366f1;
-  --chart-2: #0891b2;
-  --chart-3: #d97706;
-  --chart-4: #16a34a;
-  --chart-5: #dc2626;
+  /* Grayscale series ramp — darkest = primary series */
+  --chart-1: #000000;
+  --chart-2: #4a4a4f;
+  --chart-3: #7a7a80;
+  --chart-4: #a5a5ab;
+  --chart-5: #cacad0;
+  --chart-axis: #c4c4cc;
+  --chart-tick: #5a5a5f;
+  --chart-grid: #e0e0e8;
+  --chart-highlight: #000000;
 
-  /* Chart axis/grid — subtle by design, tuned separately per theme so they
-     read as "faint" against that theme's own background rather than
-     inheriting a dark-mode-tuned gray that goes invisible or too heavy. */
-  --chart-axis: #94a3b8;
-  --chart-tick: #64748b;
-  --chart-grid: #cbd5e1;
+  /* Heatmap intensity scale */
+  --heat-0: #f0f0fa;
+  --heat-1: #cacad0;
+  --heat-2: #8a8a90;
+  --heat-3: #4a4a4f;
+  --heat-4: #000000;
+
+  --radius: 0px;
+  --map-filter: grayscale(1) contrast(1.05);
 }
 
-/* ── Dark mode ──────────────────────────────────────────────────────────── */
+/* ── Dark theme (default) ───────────────────────────────────────────────── */
 .dark {
-  --background: #030712;
-  --foreground: #ededed;
+  --background: #000000;
+  --foreground: #ffffff;
+  --surface: #0a0a0a;
+  --surface-2: #121214;
+  --foreground-mute: #f0f0fa;
+  --muted: #121214;
+  --muted-foreground: #8a8a90;
+  --ink-mute: #5a5a5f;
+  --border: #3a3a3f;
+  --border-strong: #ffffff;
+  --input: #3a3a3f;
+  --ring: #ffffff;
 
-  --border: #1f2937;
-  --input: #1f2937;
-  --ring: #6366f1;
-  --muted: #111827;
-  --muted-foreground: #9ca3af;
-  --card: #0d1117;
-  --card-foreground: #ededed;
-  --popover: #0d1117;
-  --popover-foreground: #ededed;
+  --card: #000000;
+  --card-foreground: #ffffff;
+  --popover: #0a0a0a;
+  --popover-foreground: #ffffff;
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+  --secondary: #121214;
+  --secondary-foreground: #ffffff;
+  --accent: #121214;
+  --accent-foreground: #ffffff;
+  --destructive: #ffffff;
+  --destructive-foreground: #000000;
 
-  --primary: #6366f1;
-  --primary-foreground: #ffffff;
-  --secondary: #111827;
-  --secondary-foreground: #ededed;
-  --accent: #1e1b4b;
-  --accent-foreground: #c7d2fe;
-  --destructive: #ef4444;
-  --destructive-foreground: #ffffff;
+  --chart-1: #ffffff;
+  --chart-2: #bdbdc2;
+  --chart-3: #8a8a90;
+  --chart-4: #5a5a5f;
+  --chart-5: #3a3a3f;
+  --chart-axis: #3a3a3f;
+  --chart-tick: #8a8a90;
+  --chart-grid: #1f1f23;
+  --chart-highlight: #ffffff;
 
-  --chart-1: #6366f1;
-  --chart-2: #22d3ee;
-  --chart-3: #f59e0b;
-  --chart-4: #22c55e;
-  --chart-5: #ef4444;
+  --heat-0: #121214;
+  --heat-1: #3a3a3f;
+  --heat-2: #6a6a70;
+  --heat-3: #b0b0b6;
+  --heat-4: #ffffff;
 
-  --chart-axis: #374151;
-  --chart-tick: #9ca3af;
-  --chart-grid: #1f2937;
+  --map-filter: grayscale(1) invert(1) contrast(0.9) brightness(0.9);
 }
 
 /*
   Everything below must live in @layer base — Tailwind v4 wraps its own
   utilities in @layer utilities, and per the CSS Cascade Layers spec any
-  unlayered rule beats every layered rule regardless of specificity. Left
-  unlayered, `* { margin: 0; padding: 0; }` would silently override every
-  margin/padding utility (mr-1, px-4, space-x-*, ...) site-wide.
+  unlayered rule beats every layered rule regardless of specificity.
 */
 @layer base {
-  /* ── Reset ─────────────────────────────────────────────────────────────── */
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--border);
+  }
   * {
+    @apply outline-ring/50;
     margin: 0;
     padding: 0;
     box-sizing: border-box;
@@ -164,48 +198,200 @@
 
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     color: var(--foreground);
     background: var(--background);
-    font-family: var(--font-jetbrains-mono), monospace;
-    line-height: 1.6;
+    font-family: var(--font-sans);
+    font-size: 16px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    font-feature-settings: "tnum" 0;
+    transition: background-color 0.3s var(--ease-out-expo), color 0.3s var(--ease-out-expo);
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-space-grotesk), sans-serif;
+    font-family: var(--font-display);
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+
+  ::selection {
+    background: var(--foreground);
+    color: var(--background);
   }
 
   /* ── Scrollbar ─────────────────────────────────────────────────────────── */
-  ::-webkit-scrollbar { width: 8px; }
-
-  ::-webkit-scrollbar-track { background: #f1f5f9; }
-  ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
-  ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
-
-  .dark ::-webkit-scrollbar-track { background: #1e293b; }
-  .dark ::-webkit-scrollbar-thumb { background: #475569; }
-  .dark ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--background); }
+  ::-webkit-scrollbar-thumb { background: var(--border); }
+  ::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
 
   /* ── Focus ─────────────────────────────────────────────────────────────── */
-  .focus-visible:focus {
-    outline: 2px solid #6366f1;
-    outline-offset: 2px;
-  }
-
-  /* ── Theme transitions (skip transform/opacity — Framer Motion owns those) */
-  *, *::before, *::after {
-    transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease,
-      box-shadow 0.2s ease;
+  :focus-visible {
+    outline: 1px solid var(--foreground);
+    outline-offset: 3px;
   }
 
   /* ── Reduced-motion ────────────────────────────────────────────────────── */
   @media (prefers-reduced-motion: reduce) {
-    * {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
       animation-duration: 0.01ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }
 }
+
+/* ── Composite type utilities (the type scale) ──────────────────────────── */
+@utility display-xxl {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-stretch: 78%;
+  text-transform: uppercase;
+  line-height: 0.92;
+  letter-spacing: 0.015em;
+  font-size: clamp(2.5rem, 9vw, 7.5rem);
+}
+@utility display-xl {
+  font-family: var(--font-display);
+  font-weight: 750;
+  font-stretch: 80%;
+  text-transform: uppercase;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-size: clamp(2.25rem, 5.5vw, 3.75rem);
+}
+@utility display-lg {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: 85%;
+  text-transform: uppercase;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+  font-size: clamp(1.75rem, 3.6vw, 3rem);
+}
+@utility display-md {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: 90%;
+  text-transform: uppercase;
+  line-height: 1.15;
+  letter-spacing: 0.03em;
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+}
+@utility display-sm {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1.25;
+  letter-spacing: 0.05em;
+  font-size: 1rem;
+}
+@utility body-lg {
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  font-weight: 350;
+}
+@utility button-cap {
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  line-height: 1;
+}
+@utility micro-cap {
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  line-height: 1.6;
+}
+@utility caption {
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+@utility metric {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-stretch: 80%;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+/* ── Layout utilities ───────────────────────────────────────────────────── */
+@utility container-x {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 16px;
+  @media (width >= 768px) { padding-inline: 32px; }
+  @media (width >= 1500px) { padding-inline: 40px; }
+}
+@utility section-y {
+  padding-block: 96px;
+  @media (width >= 961px) { padding-block: 144px; }
+}
+@utility hairline-grid {
+  /* 1px gaps rendered as lines: parent bg = border colour, children bg = page */
+  display: grid;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  & > * { background: var(--background); }
+}
+
+/* ── Prose (blog articles) ──────────────────────────────────────────────── */
+.prose-mono {
+  max-width: 680px;
+  font-size: 1.0625rem;
+  line-height: 1.8;
+  color: var(--foreground);
+}
+.prose-mono > * + * { margin-top: 1.25em; }
+.prose-mono h2, .prose-mono h3 {
+  text-transform: uppercase;
+  font-stretch: 85%;
+  margin-top: 2.25em;
+  line-height: 1.15;
+}
+.prose-mono h2 { font-size: 1.75rem; }
+.prose-mono h3 { font-size: 1.25rem; }
+.prose-mono p, .prose-mono li { color: var(--foreground-mute); }
+.prose-mono a { text-decoration: underline; text-underline-offset: 4px; }
+.prose-mono ul { list-style: square; padding-left: 1.25em; }
+.prose-mono ol { list-style: decimal; padding-left: 1.25em; }
+.prose-mono li + li { margin-top: 0.4em; }
+.prose-mono blockquote {
+  border-left: 1px solid var(--foreground);
+  padding-left: 1.25em;
+  font-style: italic;
+}
+.prose-mono code {
+  font-family: var(--font-mono);
+  font-size: 0.875em;
+  border: 1px solid var(--border);
+  padding: 0.1em 0.35em;
+}
+.prose-mono pre {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 1.25em;
+  overflow-x: auto;
+}
+.prose-mono pre code { border: 0; padding: 0; }
+.prose-mono hr { border: 0; border-top: 1px solid var(--border); }
+
+/* ── Leaflet monochrome tiles ───────────────────────────────────────────── */
+.map-mono .leaflet-tile-pane { filter: var(--map-filter); }
+.map-mono .leaflet-container { background: var(--surface); }

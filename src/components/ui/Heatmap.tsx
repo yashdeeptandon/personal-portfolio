@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import ChartCard from "./ChartCard";
 
 export interface HeatmapDay {
@@ -16,6 +16,8 @@ interface HeatmapProps {
   colorScale: (value: number) => string;
   legend?: { steps: number[]; less?: string; more?: string; hint?: string };
   action?: React.ReactNode;
+  /** Formats the hover/pinned readout value. */
+  formatValue?: (value: number) => string;
 }
 
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
@@ -37,7 +39,11 @@ export default function Heatmap({
   colorScale,
   legend,
   action,
+  formatValue = (v) => String(v),
 }: HeatmapProps) {
+  const [hover, setHover] = useState<{ date: string; value: number } | null>(null);
+  const [pinned, setPinned] = useState<{ date: string; value: number } | null>(null);
+  const readout = hover ?? pinned;
   const { grid, monthLabels } = useMemo(() => {
     if (!data.length) return { grid: [], monthLabels: [] };
 
@@ -98,7 +104,7 @@ export default function Heatmap({
               <div
                 key={`${m.label}-${m.col}`}
                 style={{ marginLeft: i === 0 ? m.col * (CELL + GAP) : (gap - 1) * (CELL + GAP) }}
-                className="text-[10px] text-muted-foreground shrink-0"
+                className="font-mono text-[10px] uppercase text-muted-foreground shrink-0"
               >
                 {m.label}
               </div>
@@ -109,7 +115,7 @@ export default function Heatmap({
         <div className="flex mt-0.5" style={{ gap: GAP }}>
           <div className="flex flex-col shrink-0 mr-1" style={{ gap: GAP }}>
             {DAY_LABELS.map((d, i) => (
-              <div key={d} style={{ height: CELL }} className="text-[10px] text-muted-foreground leading-none flex items-center">
+              <div key={d} style={{ height: CELL }} className="font-mono text-[10px] uppercase text-muted-foreground leading-none flex items-center">
                 {i % 2 === 0 ? d : ""}
               </div>
             ))}
@@ -117,35 +123,62 @@ export default function Heatmap({
 
           {grid.map((week, wi) => (
             <div key={wi} className="flex flex-col shrink-0" style={{ gap: GAP }}>
-              {week.map((cell, di) => (
-                <div
-                  key={`${cell.date}-${di}`}
-                  style={{
-                    width: CELL,
-                    height: CELL,
-                    backgroundColor: cell.value < 0 ? "transparent" : colorScale(cell.value),
-                    borderRadius: 2,
-                    opacity: cell.value < 0 ? 0 : 1,
-                  }}
-                  title={cell.date && cell.value >= 0 ? `${cell.date}: ${cell.value}` : undefined}
-                />
-              ))}
+              {week.map((cell, di) => {
+                const valid = cell.value >= 0 && !!cell.date;
+                const isPinned = valid && pinned?.date === cell.date;
+                return (
+                  <button
+                    type="button"
+                    key={`${cell.date}-${di}`}
+                    tabIndex={valid ? 0 : -1}
+                    disabled={!valid}
+                    aria-label={valid ? `${cell.date}: ${formatValue(cell.value)}` : undefined}
+                    onMouseEnter={() => valid && setHover(cell)}
+                    onMouseLeave={() => setHover(null)}
+                    onFocus={() => valid && setHover(cell)}
+                    onBlur={() => setHover(null)}
+                    onClick={() => valid && setPinned(isPinned ? null : cell)}
+                    className="block p-0 outline-offset-1 transition-transform duration-150 hover:scale-125 focus-visible:scale-125 disabled:pointer-events-none"
+                    style={{
+                      width: CELL,
+                      height: CELL,
+                      backgroundColor: valid ? colorScale(cell.value) : "transparent",
+                      opacity: valid ? 1 : 0,
+                      outline: isPinned ? "1px solid var(--foreground)" : undefined,
+                    }}
+                  />
+                );
+              })}
             </div>
           ))}
         </div>
 
+        <div className="mt-4 flex min-h-6 items-center justify-between gap-4 border-t border-border pt-3">
+          <p className="micro-cap text-muted-foreground" aria-live="polite">
+            {readout ? (
+              <>
+                <span className="text-foreground">{readout.date}</span>
+                <span className="mx-2">/</span>
+                <span className="text-foreground">{formatValue(readout.value)}</span>
+                {pinned && !hover && <span className="ml-2">[pinned]</span>}
+              </>
+            ) : (
+              "Hover or select a day"
+            )}
+          </p>
         {legend && (
-          <div className="flex items-center gap-1.5 mt-2">
-            <span className="text-[10px] text-muted-foreground">{legend.less ?? "Less"}</span>
+          <div className="flex items-center gap-1.5">
+            <span className="font-mono text-[10px] uppercase text-muted-foreground">{legend.less ?? "Less"}</span>
             {legend.steps.map((v) => (
-              <div key={v} style={{ width: 10, height: 10, backgroundColor: colorScale(v), borderRadius: 2 }} />
+              <div key={v} style={{ width: 10, height: 10, backgroundColor: colorScale(v) }} />
             ))}
-            <span className="text-[10px] text-muted-foreground">{legend.more ?? "More"}</span>
+            <span className="font-mono text-[10px] uppercase text-muted-foreground">{legend.more ?? "More"}</span>
             {legend.hint && (
-              <span className="text-[10px] text-muted-foreground ml-3">{legend.hint}</span>
+              <span className="font-mono text-[10px] uppercase text-muted-foreground ml-3">{legend.hint}</span>
             )}
           </div>
         )}
+        </div>
       </div>
     </ChartCard>
   );

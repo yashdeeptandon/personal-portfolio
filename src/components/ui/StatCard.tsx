@@ -1,6 +1,5 @@
 "use client";
 
-import { motion } from "framer-motion";
 import CountUp from "./CountUp";
 
 interface StatCardProps {
@@ -10,10 +9,12 @@ interface StatCardProps {
   prefix?: string;
   decimals?: number;
   icon?: React.ReactNode;
+  /** Kept for API compatibility; colour accents are not rendered (monochrome). */
   accent?: string;
   sub?: string;
 }
 
+/** Telemetry readout: mono label, large tabular value, quiet sub-line. */
 export default function StatCard({
   label,
   value,
@@ -21,47 +22,28 @@ export default function StatCard({
   prefix = "",
   decimals = 0,
   icon,
-  accent,
   sub,
 }: StatCardProps) {
   return (
-    <motion.div
-      whileHover={{ y: -4, scale: 1.02 }}
-      transition={{ duration: 0.2 }}
-      className="relative overflow-hidden rounded-xl border border-foreground/10 bg-foreground/5 backdrop-blur-xs p-4 flex flex-col gap-2"
-    >
-      {accent && (
-        <div
-          className="absolute inset-x-0 top-0 h-0.5 rounded-t-xl"
-          style={{ background: accent }}
-        />
-      )}
-
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          {label}
-        </span>
+    <div className="group relative flex flex-col gap-3 border border-border bg-background p-4 md:p-5 transition-colors duration-300 hover:border-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <span className="micro-cap text-muted-foreground">{label}</span>
         {icon && (
-          <span className="text-muted-foreground" style={{ color: accent }}>
+          <span className="text-muted-foreground transition-colors group-hover:text-foreground [&_svg]:size-4">
             {icon}
           </span>
         )}
       </div>
 
-      <div className="text-2xl font-bold text-foreground tabular-nums">
+      <div className="metric text-3xl md:text-4xl text-foreground">
         {value === null ? (
-          <span className="text-muted-foreground/60">—</span>
+          <span className="text-ink-mute">—</span>
         ) : (
-          <CountUp
-            target={value}
-            suffix={suffix}
-            prefix={prefix}
-            decimals={decimals}
-          />
+          <CountUp target={value} suffix={suffix} prefix={prefix} decimals={decimals} />
         )}
       </div>
 
-      {sub && <p className="text-xs text-muted-foreground">{sub}</p>}
-    </motion.div>
+      {sub && <p className="caption text-muted-foreground">{sub}</p>}
+    </div>
   );
 }

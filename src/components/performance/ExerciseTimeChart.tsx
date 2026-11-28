@@ -5,12 +5,15 @@ import {
   ReferenceLine,
 } from "recharts";
 import ChartCard from "@/components/ui/ChartCard";
+import { ChartEmpty, useChartAnimation } from "@/components/ui/chart-kit";
 import type { AggregatedActivity } from "@/lib/filterUtils";
-import { CHART } from "@/lib/chartTheme";
+import { CHART, axisProps, barCursor, gridProps, tooltipProps } from "@/lib/chartTheme";
+import { refLabel, refLineProps } from "./chartBits";
 
 interface Props {
   data: AggregatedActivity[];
   granularity: "daily" | "weekly" | "monthly";
+  index?: string;
 }
 
 function fmtDate(date: string, gran: "daily" | "weekly" | "monthly") {
@@ -20,7 +23,8 @@ function fmtDate(date: string, gran: "daily" | "weekly" | "monthly") {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-export default function ExerciseTimeChart({ data, granularity }: Props) {
+export default function ExerciseTimeChart({ data, granularity, index }: Props) {
+  const anim = useChartAnimation();
   const xInterval = Math.max(0, Math.floor(data.length / 7) - 1);
   const subtitle =
     granularity === "daily"
@@ -30,43 +34,37 @@ export default function ExerciseTimeChart({ data, granularity }: Props) {
       : "Monthly avg per day — WHO 30 min/day guideline";
 
   return (
-    <ChartCard title="Exercise Time" subtitle={subtitle}>
-      <ResponsiveContainer width="100%" height={260}>
-        <ComposedChart data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid stroke={CHART.GRID_STROKE} strokeOpacity={CHART.GRID_OPACITY} vertical={false} />
-          <XAxis
-            dataKey="date"
-            tickFormatter={(d) => fmtDate(d, granularity)}
-            tick={{ fill: CHART.TICK_FILL, fontSize: 11 }}
-            axisLine={{ stroke: CHART.AXIS_STROKE }}
-            tickLine={false}
-            interval={xInterval}
-          />
-          <YAxis
-            tick={{ fill: CHART.TICK_FILL, fontSize: 11 }}
-            axisLine={false}
-            tickLine={false}
-            tickFormatter={(v) => `${v}m`}
-            width={36}
-          />
-          <Tooltip
-            contentStyle={{ background: CHART.TOOLTIP_BG, border: `1px solid ${CHART.TOOLTIP_BORDER}`, borderRadius: 8 }}
-            labelStyle={{ color: "var(--popover-foreground)", fontSize: 12 }}
-            itemStyle={{ color: "var(--popover-foreground)", fontSize: 12 }}
-            labelFormatter={(l: unknown) => fmtDate(l as string, granularity)}
-            formatter={(v: unknown) => [`${Number(v)} min`, granularity === "daily" ? "Exercise min" : "Daily avg"]}
-          />
-          <ReferenceLine y={30} stroke={CHART.ACCENT_GREEN} strokeDasharray="4 3" strokeWidth={1.5} label={{ value: "WHO 30m", position: "right", fill: CHART.ACCENT_GREEN, fontSize: 10 }} />
-          <Bar
-            dataKey="exercise_min"
-            name="exercise_min"
-            fill={CHART.ACCENT_CYAN}
-            opacity={0.75}
-            radius={[2, 2, 0, 0]}
-            maxBarSize={granularity === "daily" ? 6 : 16}
-          />
-        </ComposedChart>
-      </ResponsiveContainer>
+    <ChartCard index={index} title="Exercise Time" subtitle={subtitle}>
+      {data.length === 0 ? (
+        <ChartEmpty height={260} />
+      ) : (
+        <ResponsiveContainer width="100%" height={260}>
+          <ComposedChart data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+            <CartesianGrid {...gridProps} />
+            <XAxis
+              dataKey="date"
+              {...axisProps}
+              tickFormatter={(d) => fmtDate(d, granularity)}
+              interval={xInterval}
+            />
+            <YAxis {...axisProps} axisLine={false} tickFormatter={(v) => `${v}m`} width={36} />
+            <Tooltip
+              {...tooltipProps}
+              cursor={barCursor}
+              labelFormatter={(l: unknown) => fmtDate(l as string, granularity)}
+              formatter={(v: unknown) => [`${Number(v)} min`, granularity === "daily" ? "Exercise min" : "Daily avg"]}
+            />
+            <ReferenceLine y={30} {...refLineProps} label={refLabel("WHO 30m")} />
+            <Bar
+              dataKey="exercise_min"
+              name="exercise_min"
+              fill={CHART.SERIES_2}
+              maxBarSize={granularity === "daily" ? 6 : 16}
+              {...anim}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      )}
     </ChartCard>
   );
 }

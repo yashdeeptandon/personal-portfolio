@@ -4,26 +4,22 @@ import {
   Area,
   AreaChart,
   CartesianGrid,
+  ReferenceArea,
   ReferenceLine,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
 import ChartCard from "@/components/ui/ChartCard";
-import { CHART } from "@/lib/chartTheme";
+import { ChartEmpty, useChartAnimation } from "@/components/ui/chart-kit";
+import { CHART, activeDot, axisProps, gridProps, tooltipProps } from "@/lib/chartTheme";
 import type { WeeklyTrend } from "@/types/health";
-
-const config: ChartConfig = {
-  recovery_avg: { label: "Recovery Score", color: CHART.ACCENT_INDIGO },
-};
+import { refLabel, refLineProps } from "./chartBits";
 
 interface Props {
   data: WeeklyTrend[];
+  index?: string;
 }
 
 function fmt(d: string) {
@@ -31,76 +27,70 @@ function fmt(d: string) {
   return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-export default function RecoveryScoreChart({ data }: Props) {
+/** Grayscale zone bands — denser fill = better recovery. */
+const ZONES = [
+  { y1: 0, y2: 40, label: "Low", opacity: 0.02 },
+  { y1: 40, y2: 70, label: "Moderate", opacity: 0.05 },
+  { y1: 70, y2: 100, label: "Good", opacity: 0.09 },
+] as const;
+
+export default function RecoveryScoreChart({ data, index }: Props) {
+  const anim = useChartAnimation();
   const last26 = data.filter((d) => d.recovery_avg !== null).slice(-26);
 
   if (!last26.length) {
     return (
-      <ChartCard title="Recovery Score" subtitle="Insufficient HRV + RHR data">
-        <p className="text-sm text-muted-foreground text-center py-8">No recovery data available</p>
+      <ChartCard index={index} title="Recovery Score" subtitle="Insufficient HRV + RHR data">
+        <ChartEmpty height={240} label="No recovery data available" />
       </ChartCard>
     );
   }
 
   return (
     <ChartCard
+      index={index}
       title="Recovery Score"
       subtitle="Weekly composite (HRV + resting HR) — last 26 weeks"
     >
-      <ChartContainer config={config} className="h-[240px] w-full">
+      <ResponsiveContainer width="100%" height={240}>
         <AreaChart data={last26} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-          <defs>
-            <linearGradient id="recoveryGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor={CHART.ACCENT_INDIGO} stopOpacity={0.35} />
-              <stop offset="95%" stopColor={CHART.ACCENT_INDIGO} stopOpacity={0.02} />
-            </linearGradient>
-          </defs>
-          <CartesianGrid
-            vertical={false}
-            stroke={CHART.GRID_STROKE}
-            strokeOpacity={CHART.GRID_OPACITY}
+          {ZONES.map((z) => (
+            <ReferenceArea
+              key={z.label}
+              y1={z.y1}
+              y2={z.y2}
+              fill="var(--foreground)"
+              fillOpacity={z.opacity}
+              stroke="none"
+              ifOverflow="hidden"
+              label={refLabel(z.label, "insideTopLeft")}
+            />
+          ))}
+          <CartesianGrid {...gridProps} />
+          <XAxis dataKey="week_start" {...axisProps} tickFormatter={fmt} interval="preserveStartEnd" />
+          <YAxis domain={[0, 100]} {...axisProps} axisLine={false} width={32} />
+          <ReferenceLine y={70} {...refLineProps} />
+          <ReferenceLine y={40} {...refLineProps} />
+          <Tooltip
+            {...tooltipProps}
+            labelFormatter={(l: unknown) => fmt(String(l))}
+            formatter={(v: unknown) => [Number(v).toFixed(0), "Recovery score"]}
           />
-          <XAxis
-            dataKey="week_start"
-            tickFormatter={fmt}
-            tick={{ fontSize: 10, fill: CHART.TICK_FILL }}
-            tickLine={false}
-            axisLine={false}
-            interval="preserveStartEnd"
-          />
-          <YAxis
-            domain={[0, 100]}
-            tick={{ fontSize: 11, fill: CHART.TICK_FILL }}
-            tickLine={false}
-            axisLine={false}
-          />
-          <ReferenceLine
-            y={70}
-            stroke={CHART.ACCENT_GREEN}
-            strokeDasharray="4 3"
-            strokeOpacity={0.6}
-            label={{ value: "Good", fill: CHART.ACCENT_GREEN, fontSize: 10, position: "right" }}
-          />
-          <ReferenceLine
-            y={40}
-            stroke={CHART.ACCENT_AMBER}
-            strokeDasharray="4 3"
-            strokeOpacity={0.5}
-            label={{ value: "Low", fill: CHART.ACCENT_AMBER, fontSize: 10, position: "right" }}
-          />
-          <ChartTooltip content={<ChartTooltipContent indicator="dot" />} />
           <Area
             type="monotone"
             dataKey="recovery_avg"
-            stroke={CHART.ACCENT_INDIGO}
+            name="Recovery score"
+            stroke={CHART.SERIES_1}
             strokeWidth={2}
-            fill="url(#recoveryGrad)"
+            fill={CHART.SERIES_1}
+            fillOpacity={0.1}
             dot={false}
-            activeDot={{ r: 4, fill: CHART.ACCENT_INDIGO }}
+            activeDot={activeDot(CHART.SERIES_1)}
             connectNulls
+            {...anim}
           />
         </AreaChart>
-      </ChartContainer>
+      </ResponsiveContainer>
     </ChartCard>
   );
 }

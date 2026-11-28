@@ -1,29 +1,37 @@
 "use client";
 
-import { motion } from "framer-motion";
 import { useTheme } from "@/components/ThemeProvider";
+import { cn } from "@/lib/utils";
 
-export default function ThemeToggle({ className = "" }: { className?: string }) {
+/** Hairline square toggle with a micro-cap state label. */
+export default function ThemeToggle({
+  className = "",
+  showLabel = false,
+}: {
+  className?: string;
+  showLabel?: boolean;
+}) {
   const { theme, toggle } = useTheme();
+  const next = theme === "dark" ? "light" : "dark";
+
   return (
-    <motion.button
+    <button
+      type="button"
       onClick={toggle}
-      whileTap={{ scale: 0.9 }}
-      className={`p-2 rounded-lg text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors ${className}`}
-      aria-label="Toggle theme"
-    >
-      {theme === "dark" ? (
-        /* Sun icon */
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-          <circle cx="12" cy="12" r="4" />
-          <path strokeLinecap="round" d="M12 2v2M12 20v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M2 12h2M20 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42" />
-        </svg>
-      ) : (
-        /* Moon icon */
-        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" />
-        </svg>
+      aria-label={`Switch to ${next} mode`}
+      className={cn(
+        "group inline-flex h-9 items-center gap-2 border border-border px-2.5 text-foreground transition-colors duration-200 hover:border-foreground active:scale-[0.97]",
+        className
       )}
-    </motion.button>
+    >
+      <span aria-hidden className="relative block size-3.5">
+        {/* Half-filled square: reads as light/dark at a glance */}
+        <span className="absolute inset-0 border border-foreground" />
+        <span
+          className={`absolute inset-y-0 left-0 bg-foreground transition-[width] duration-300 ${theme === "dark" ? "w-1/2" : "w-full"}`}
+        />
+      </span>
+      {showLabel && <span className="micro-cap">{theme === "dark" ? "Dark" : "Light"}</span>}
+    </button>
   );
 }

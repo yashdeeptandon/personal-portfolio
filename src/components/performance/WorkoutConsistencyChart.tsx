@@ -1,72 +1,44 @@
 "use client";
 
-import { Bar, CartesianGrid, BarChart, ReferenceLine, XAxis, YAxis } from "recharts";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
+import { Bar, CartesianGrid, BarChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import ChartCard from "@/components/ui/ChartCard";
-import { CHART } from "@/lib/chartTheme";
+import { ChartEmpty, useChartAnimation } from "@/components/ui/chart-kit";
+import { CHART, axisProps, barCursor, gridProps, tooltipProps } from "@/lib/chartTheme";
 import type { MonthlyPoint } from "@/types/health";
-
-const config: ChartConfig = {
-  workout_days: { label: "Workout Days", color: CHART.ACCENT_INDIGO },
-};
+import { refLabel, refLineProps } from "./chartBits";
 
 interface Props {
   data: MonthlyPoint[];
+  index?: string;
 }
 
-export default function WorkoutConsistencyChart({ data }: Props) {
+export default function WorkoutConsistencyChart({ data, index }: Props) {
+  const anim = useChartAnimation();
   const formatted = data.map((d) => ({
     ...d,
     label: d.month.slice(0, 7),
   }));
 
   return (
-    <ChartCard
-      title="Monthly Workout Days"
-      subtitle="Days trained per month — last 24 months"
-    >
-      <ChartContainer config={config} className="h-[240px] w-full">
-        <BarChart data={formatted} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-          <CartesianGrid
-            vertical={false}
-            stroke={CHART.GRID_STROKE}
-            strokeOpacity={CHART.GRID_OPACITY}
-          />
-          <XAxis
-            dataKey="label"
-            tick={{ fontSize: 10, fill: CHART.TICK_FILL }}
-            tickLine={false}
-            axisLine={false}
-            interval={3}
-          />
-          <YAxis
-            tick={{ fontSize: 11, fill: CHART.TICK_FILL }}
-            tickLine={false}
-            axisLine={false}
-            domain={[0, 31]}
-          />
-          <ReferenceLine
-            y={20}
-            stroke={CHART.ACCENT_AMBER}
-            strokeDasharray="4 3"
-            strokeOpacity={0.7}
-            label={{ value: "Goal: 20d", fill: CHART.ACCENT_AMBER, fontSize: 10 }}
-          />
-          <ChartTooltip content={<ChartTooltipContent />} />
-          <Bar
-            dataKey="workout_days"
-            fill={CHART.ACCENT_INDIGO}
-            opacity={0.8}
-            radius={[3, 3, 0, 0]}
-            maxBarSize={20}
-          />
-        </BarChart>
-      </ChartContainer>
+    <ChartCard index={index} title="Monthly Workout Days" subtitle="Days trained per month — last 24 months">
+      {formatted.length === 0 ? (
+        <ChartEmpty height={240} />
+      ) : (
+        <ResponsiveContainer width="100%" height={240}>
+          <BarChart data={formatted} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+            <CartesianGrid {...gridProps} />
+            <XAxis dataKey="label" {...axisProps} interval="preserveStartEnd" minTickGap={28} />
+            <YAxis {...axisProps} axisLine={false} domain={[0, 31]} width={28} />
+            <ReferenceLine y={20} {...refLineProps} label={refLabel("Goal 20d")} />
+            <Tooltip
+              {...tooltipProps}
+              cursor={barCursor}
+              formatter={(v: unknown) => [String(v), "Workout days"]}
+            />
+            <Bar dataKey="workout_days" name="Workout days" fill={CHART.SERIES_2} maxBarSize={20} {...anim} />
+          </BarChart>
+        </ResponsiveContainer>
+      )}
     </ChartCard>
   );
 }

@@ -1,7 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Plus } from "lucide-react";
 import ChartCard from "@/components/ui/ChartCard";
+import StatusMessage from "@/components/ui/StatusMessage";
+import { ChartEmpty } from "@/components/ui/chart-kit";
+import { SkeletonCard } from "@/components/ui/Skeleton";
 import GoalCard from "./GoalCard";
 import type { GoalWithProgress } from "@/types/techPerformance";
 
@@ -22,6 +26,9 @@ const PERIOD_OPTIONS = [
   { value: "yearly", label: "Yearly" },
   { value: "once", label: "One-time" },
 ] as const;
+
+const FIELD =
+  "h-9 border border-border bg-background px-2 font-mono text-xs text-foreground transition-colors placeholder:text-ink-mute hover:border-foreground/40 focus-visible:border-foreground focus-visible:outline-none";
 
 function slugify(label: string): string {
   return label.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "");
@@ -71,59 +78,70 @@ function AddGoalForm({ onCreated }: { onCreated: () => void }) {
   if (!open) {
     return (
       <button
+        type="button"
         onClick={() => setOpen(true)}
-        className="text-xs text-indigo-600 dark:text-indigo-400 hover:text-indigo-500 dark:hover:text-indigo-300 transition-colors"
+        className="micro-cap inline-flex items-center gap-1.5 border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
       >
-        + Add goal
+        <Plus aria-hidden className="size-3.5" /> Add goal
       </button>
     );
   }
 
   return (
-    <div className="rounded-lg border border-foreground/10 bg-foreground/3 p-3 space-y-2">
+    <div className="w-full space-y-2 border border-border bg-background p-3 sm:w-80" role="group" aria-label="Add goal">
       <input
+        aria-label="Goal label"
         value={label}
         onChange={(e) => setLabel(e.target.value)}
         placeholder="Goal label, e.g. Weekly coding hours"
-        className="w-full bg-foreground/5 border border-foreground/10 rounded-md px-2 py-1.5 text-sm text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:border-indigo-500"
+        className={`${FIELD} w-full`}
       />
       <div className="flex flex-wrap gap-2">
         <select
+          aria-label="Metric"
           value={metric}
           onChange={(e) => setMetric(e.target.value as typeof metric)}
-          className="bg-foreground/5 border border-foreground/10 rounded-md px-2 py-1.5 text-xs text-foreground/80"
+          className={FIELD}
         >
           {METRIC_OPTIONS.map((m) => (
             <option key={m.value} value={m.value}>{m.label}</option>
           ))}
         </select>
         <select
+          aria-label="Period"
           value={period}
           onChange={(e) => setPeriod(e.target.value as typeof period)}
-          className="bg-foreground/5 border border-foreground/10 rounded-md px-2 py-1.5 text-xs text-foreground/80"
+          className={FIELD}
         >
           {PERIOD_OPTIONS.map((p) => (
             <option key={p.value} value={p.value}>{p.label}</option>
           ))}
         </select>
         <input
+          aria-label="Target"
           type="number"
           min={0}
           value={target}
           onChange={(e) => setTarget(Number(e.target.value))}
-          className="w-20 bg-foreground/5 border border-foreground/10 rounded-md px-2 py-1.5 text-xs text-foreground/80"
+          className={`${FIELD} w-20 tabular-nums`}
         />
       </div>
-      {error && <p className="text-xs text-red-600 dark:text-red-400">{error}</p>}
+      {error && <StatusMessage kind="error">{error}</StatusMessage>}
       <div className="flex items-center gap-2">
         <button
+          type="button"
           onClick={submit}
           disabled={submitting || !label.trim()}
-          className="text-xs bg-indigo-500 text-white px-3 py-1.5 rounded-md disabled:opacity-50"
+          aria-busy={submitting}
+          className="micro-cap border border-foreground bg-foreground px-3 py-1.5 text-background transition-opacity hover:opacity-85 disabled:opacity-50"
         >
           {submitting ? "Creating…" : "Create"}
         </button>
-        <button onClick={() => setOpen(false)} className="text-xs text-muted-foreground hover:text-foreground">
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="micro-cap px-2 py-1.5 text-muted-foreground transition-colors hover:text-foreground"
+        >
           Cancel
         </button>
       </div>
@@ -162,28 +180,31 @@ export default function GoalsSection({ isAdmin }: { isAdmin: boolean }) {
   return (
     <ChartCard
       title="Goals & Progress"
+      index="01"
       subtitle="Configurable targets tracked from real activity"
+      expandable={false}
       action={isAdmin ? <AddGoalForm onCreated={load} /> : undefined}
       fullWidth
     >
       {isLoading && (
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="hairline-grid sm:grid-cols-2 *:border-0" role="status" aria-label="Loading goals">
           {Array.from({ length: 2 }).map((_, i) => (
-            <div key={i} className="h-20 rounded-lg bg-foreground/5 animate-pulse" />
+            <SkeletonCard key={i} className="h-32" />
           ))}
         </div>
       )}
 
-      {!isLoading && error && <p className="text-sm text-red-600 dark:text-red-400 text-center py-6">{error}</p>}
+      {!isLoading && error && <StatusMessage kind="error" title="Goals unavailable">{error}</StatusMessage>}
 
       {!isLoading && !error && goals.length === 0 && (
-        <p className="text-sm text-muted-foreground text-center py-6">
-          {isAdmin ? "No goals configured yet — add one above." : "No goals configured yet."}
-        </p>
+        <ChartEmpty
+          height={160}
+          label={isAdmin ? "No goals configured yet — add one above" : "No goals configured yet"}
+        />
       )}
 
       {!isLoading && !error && goals.length > 0 && (
-        <div className="grid sm:grid-cols-2 gap-3">
+        <div className="grid gap-4 sm:grid-cols-2">
           {goals.map((goal) => (
             <GoalCard
               key={goal.id}

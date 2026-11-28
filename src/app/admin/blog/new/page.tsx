@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import StatusMessage from "@/components/ui/StatusMessage";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -162,30 +162,31 @@ export default function NewBlogPost() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <div className="mb-6">
-        <h1 className="font-display text-2xl font-bold text-foreground">
+      <div className="mb-10">
+        <p className="micro-cap text-muted-foreground">Admin / Blog / New</p>
+        <h1 className="mt-3 display-lg text-foreground">
           Create New Blog Post
         </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-3 caption text-muted-foreground">
           Write and publish a new blog post for your portfolio
         </p>
       </div>
 
       {error && (
-        <div className="mb-6 rounded-md border border-destructive/20 bg-destructive/10 p-4">
-          <p className="text-destructive">{error}</p>
-        </div>
+        <StatusMessage kind="error" className="mb-6">
+          <p>{error}</p>
+        </StatusMessage>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Information */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Basic Information</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
+        <section className="border border-border">
+          <header className="border-b border-border px-6 py-4">
+            <h2 className="display-sm text-foreground">Basic Information</h2>
+          </header>
+          <div className="space-y-6 p-6">
             <div className="space-y-2">
-              <Label htmlFor="title">Title *</Label>
+              <Label htmlFor="title" className="micro-cap text-muted-foreground">Title *</Label>
               <Input
                 type="text"
                 id="title"
@@ -198,7 +199,7 @@ export default function NewBlogPost() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="excerpt">Excerpt *</Label>
+              <Label htmlFor="excerpt" className="micro-cap text-muted-foreground">Excerpt *</Label>
               <Textarea
                 id="excerpt"
                 name="excerpt"
@@ -208,13 +209,13 @@ export default function NewBlogPost() {
                 onChange={handleInputChange}
                 placeholder="Brief description of the blog post"
               />
-              <p className="text-sm text-muted-foreground">
+              <p className="micro-cap text-muted-foreground">
                 {formData.excerpt.length}/500 characters
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="content">Content *</Label>
+              <Label htmlFor="content" className="micro-cap text-muted-foreground">Content *</Label>
               <Textarea
                 id="content"
                 name="content"
@@ -228,7 +229,7 @@ export default function NewBlogPost() {
 
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div className="space-y-2">
-                <Label htmlFor="category">Category *</Label>
+                <Label htmlFor="category" className="micro-cap text-muted-foreground">Category *</Label>
                 <Input
                   type="text"
                   id="category"
@@ -241,7 +242,7 @@ export default function NewBlogPost() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="featuredImage">Featured Image URL</Label>
+                <Label htmlFor="featuredImage" className="micro-cap text-muted-foreground">Featured Image URL</Label>
                 <Input
                   type="url"
                   id="featuredImage"
@@ -254,7 +255,7 @@ export default function NewBlogPost() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="tags">Tags</Label>
+              <Label htmlFor="tags" className="micro-cap text-muted-foreground">Tags</Label>
               <Input
                 type="text"
                 id="tags"
@@ -267,13 +268,14 @@ export default function NewBlogPost() {
                 {formData.tags.map((tag) => (
                   <span
                     key={tag}
-                    className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
+                    className="inline-flex items-center gap-1.5 border border-border px-2 py-0.5 micro-cap text-foreground"
                   >
                     {tag}
                     <button
                       type="button"
                       onClick={() => handleRemoveTag(tag)}
-                      className="text-primary hover:text-primary/70"
+                      aria-label={`Remove tag ${tag}`}
+                      className="text-muted-foreground hover:text-foreground"
                     >
                       ×
                     </button>
@@ -281,17 +283,17 @@ export default function NewBlogPost() {
                 ))}
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
         {/* SEO Settings */}
-        <Card>
-          <CardHeader>
-            <CardTitle>SEO Settings</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
+        <section className="border border-border">
+          <header className="border-b border-border px-6 py-4">
+            <h2 className="display-sm text-foreground">SEO Settings</h2>
+          </header>
+          <div className="space-y-6 p-6">
             <div className="space-y-2">
-              <Label htmlFor="seo.metaTitle">Meta Title</Label>
+              <Label htmlFor="seo.metaTitle" className="micro-cap text-muted-foreground">Meta Title</Label>
               <Input
                 type="text"
                 id="seo.metaTitle"
@@ -300,13 +302,13 @@ export default function NewBlogPost() {
                 onChange={handleInputChange}
                 placeholder="SEO title (leave empty to use post title)"
               />
-              <p className="text-sm text-muted-foreground">
+              <p className="micro-cap text-muted-foreground">
                 {formData.seo.metaTitle.length}/60 characters
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="seo.metaDescription">Meta Description</Label>
+              <Label htmlFor="seo.metaDescription" className="micro-cap text-muted-foreground">Meta Description</Label>
               <Textarea
                 id="seo.metaDescription"
                 name="seo.metaDescription"
@@ -315,13 +317,13 @@ export default function NewBlogPost() {
                 onChange={handleInputChange}
                 placeholder="SEO description (leave empty to use excerpt)"
               />
-              <p className="text-sm text-muted-foreground">
+              <p className="micro-cap text-muted-foreground">
                 {formData.seo.metaDescription.length}/160 characters
               </p>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="keywords">SEO Keywords</Label>
+              <Label htmlFor="keywords" className="micro-cap text-muted-foreground">SEO Keywords</Label>
               <Input
                 type="text"
                 id="keywords"
@@ -334,13 +336,14 @@ export default function NewBlogPost() {
                 {formData.seo.keywords.map((keyword) => (
                   <span
                     key={keyword}
-                    className="inline-flex items-center gap-1 rounded-full bg-green-500/10 px-2.5 py-0.5 text-xs font-medium text-green-600 dark:text-green-400"
+                    className="inline-flex items-center gap-1.5 border border-dashed border-foreground px-2 py-0.5 micro-cap text-foreground"
                   >
                     {keyword}
                     <button
                       type="button"
                       onClick={() => handleRemoveKeyword(keyword)}
-                      className="text-green-600 hover:text-green-500 dark:text-green-400"
+                      aria-label={`Remove keyword ${keyword}`}
+                      className="text-muted-foreground hover:text-foreground"
                     >
                       ×
                     </button>
@@ -348,15 +351,14 @@ export default function NewBlogPost() {
                 ))}
               </div>
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
         {/* Actions */}
-        <Card>
-          <CardContent>
+        <section className="border border-border p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
               <div className="w-full space-y-2 sm:w-48">
-                <Label htmlFor="status">Status</Label>
+                <Label htmlFor="status" className="micro-cap text-muted-foreground">Status</Label>
                 <Select
                   value={formData.status}
                   onValueChange={(value) =>
@@ -366,7 +368,7 @@ export default function NewBlogPost() {
                     }))
                   }
                 >
-                  <SelectTrigger id="status" className="w-full">
+                  <SelectTrigger id="status" className="min-h-11 w-full">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -377,23 +379,25 @@ export default function NewBlogPost() {
                 </Select>
               </div>
 
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="cta"
+                  size="cta"
                   onClick={() => router.back()}
                 >
                   Cancel
                 </Button>
                 <Button
                   type="button"
-                  variant="outline"
+                  variant="cta"
+                  size="cta"
                   onClick={handleSaveAsDraft}
                   disabled={loading}
                 >
                   Save as Draft
                 </Button>
-                <Button type="submit" disabled={loading}>
+                <Button type="submit" variant="solid" size="cta" disabled={loading}>
                   {loading
                     ? "Saving..."
                     : formData.status === "published"
@@ -402,8 +406,7 @@ export default function NewBlogPost() {
                 </Button>
               </div>
             </div>
-          </CardContent>
-        </Card>
+        </section>
       </form>
     </div>
   );

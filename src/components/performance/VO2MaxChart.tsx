@@ -2,14 +2,16 @@
 
 import {
   ComposedChart, Scatter, Line, XAxis, YAxis, Tooltip, ResponsiveContainer,
-  CartesianGrid, Legend, ReferenceLine,
+  CartesianGrid, Legend,
 } from "recharts";
 import ChartCard from "@/components/ui/ChartCard";
+import { ChartEmpty, useChartAnimation, useSeriesToggle } from "@/components/ui/chart-kit";
 import type { VO2MaxData } from "@/types/health";
-import { CHART } from "@/lib/chartTheme";
+import { CHART, SERIES_DASH, activeDot, axisProps, gridProps, tooltipProps } from "@/lib/chartTheme";
 
 interface Props {
   data: VO2MaxData | null;
+  index?: string;
 }
 
 function fmtDate(s: string) {
@@ -17,36 +19,23 @@ function fmtDate(s: string) {
   return d.toLocaleDateString("en-US", { month: "short", year: "2-digit", timeZone: "UTC" });
 }
 
-export default function VO2MaxChart({ data }: Props) {
+export default function VO2MaxChart({ data, index }: Props) {
+  const s = useSeriesToggle();
+  const anim = useChartAnimation();
+
   if (!data || !data.readings.length) {
     return (
-      <ChartCard title="VO₂ Max" subtitle="No VO₂ Max readings available">
-        <div className="h-64 flex items-center justify-center text-muted-foreground text-sm">No VO₂ Max data recorded</div>
+      <ChartCard index={index} title="VO₂ Max" subtitle="No VO₂ Max readings available">
+        <ChartEmpty height={256} label="No VO₂ Max data recorded" />
       </ChartCard>
     );
   }
 
-  // Combine scatter + monthly avg into one dataset keyed by date
-  const monthlyMap = new Map(data.monthly.map((m) => [m.month, m.avg]));
-
-  // For scatter: individual readings
-  const scatterData = data.readings.map((r) => ({
-    date: r.date,
-    value: r.value,
-    xIndex: data.readings.indexOf(r),
-  }));
-
   // For regression line: two-point dataset
   const reg = data.regression;
-  const regLine = reg
-    ? [
-        { date: reg.date_start, regY: reg.y_start },
-        { date: reg.date_end, regY: reg.y_end },
-      ]
-    : [];
 
   // Merge scatter + monthly avg for display
-  const merged = data.readings.map((r, i) => ({
+  const merged = data.readings.map((r) => ({
     date: r.date,
     reading: r.value,
     monthKey: r.date.slice(0, 7),
@@ -71,44 +60,54 @@ export default function VO2MaxChart({ data }: Props) {
 
   return (
     <ChartCard
+      index={index}
       title="VO₂ Max"
-      subtitle={
-        reg
-          ? `Trend: ${reg.trend} · R²=${reg.r_squared}`
-          : "VO₂ Max over time"
-      }
+      subtitle={reg ? `Trend: ${reg.trend} · R²=${reg.r_squared}` : "VO₂ Max over time"}
     >
       <ResponsiveContainer width="100%" height={280}>
         <ComposedChart data={chartData} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid stroke={CHART.GRID_STROKE} strokeOpacity={CHART.GRID_OPACITY} vertical={false} />
+          <CartesianGrid {...gridProps} />
           <XAxis
             dataKey="date"
+            {...axisProps}
             tickFormatter={fmtDate}
-            tick={{ fill: CHART.TICK_FILL, fontSize: 11 }}
-            axisLine={{ stroke: CHART.AXIS_STROKE }}
-            tickLine={false}
             interval={Math.floor(chartData.length / 5)}
           />
-          <YAxis
-            tick={{ fill: CHART.TICK_FILL, fontSize: 11 }}
-            axisLine={false}
-            tickLine={false}
-            domain={[minVal, maxVal]}
-            width={40}
-          />
+          <YAxis {...axisProps} axisLine={false} domain={[minVal, maxVal]} width={40} />
           <Tooltip
-            contentStyle={{ background: CHART.TOOLTIP_BG, border: `1px solid ${CHART.TOOLTIP_BORDER}`, borderRadius: 8 }}
-            labelStyle={{ color: "var(--popover-foreground)", fontSize: 12 }}
-            itemStyle={{ color: "var(--popover-foreground)", fontSize: 12 }}
+            {...tooltipProps}
             labelFormatter={(l: unknown) => fmtDate(l as string)}
             formatter={(v: unknown, name: unknown) => [
               `${Number(v).toFixed(1)} mL/kg/min`,
-              name === "reading" ? "Reading" : "Monthly avg",
+              String(name),
             ]}
           />
-          <Legend wrapperStyle={{ fontSize: 12, color: CHART.TICK_FILL }} />
-          <Scatter dataKey="reading" name="Reading" fill={CHART.ACCENT_INDIGO} opacity={0.8} />
-          <Line dataKey="monthly_avg" name="Monthly avg" stroke={CHART.ACCENT_CYAN} strokeWidth={2.5} dot={false} connectNulls />
+          <Legend {...s.legendProps} />
+          <Scatter
+            dataKey="reading"
+            name="Reading"
+            fill="var(--background)"
+            stroke={CHART.SERIES_3}
+            strokeWidth={1}
+            shape="square"
+            hide={s.isHidden("reading")}
+            fillOpacity={s.opacity("reading")}
+            strokeOpacity={s.opacity("reading")}
+            {...anim}
+          />
+          <Line
+            dataKey="monthly_avg"
+            name="Monthly avg"
+            stroke={CHART.SERIES_1}
+            strokeDasharray={SERIES_DASH[0]}
+            strokeWidth={2}
+            dot={false}
+            connectNulls
+            activeDot={activeDot(CHART.SERIES_1)}
+            hide={s.isHidden("monthly_avg")}
+            strokeOpacity={s.opacity("monthly_avg")}
+            {...anim}
+          />
         </ComposedChart>
       </ResponsiveContainer>
     </ChartCard>

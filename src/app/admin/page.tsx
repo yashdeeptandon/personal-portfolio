@@ -12,8 +12,8 @@ import {
   ArrowTrendingUpIcon,
   ClockIcon,
 } from "@heroicons/react/24/outline";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import StatusMessage from "@/components/ui/StatusMessage";
 
 interface DashboardStats {
   blogs: {
@@ -86,23 +86,23 @@ export default function AdminDashboard() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-primary" />
+      <div className="py-16">
+        <StatusMessage kind="loading" title="Loading dashboard" />
       </div>
     );
   }
 
   if (error) {
     return (
-      <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4">
-        <p className="text-destructive">{error}</p>
+      <StatusMessage kind="error">
+        <p>{error}</p>
         <button
           onClick={fetchDashboardData}
-          className="mt-2 text-destructive underline hover:text-destructive/80"
+          className="mt-2 micro-cap underline underline-offset-4"
         >
           Try again
         </button>
-      </div>
+      </StatusMessage>
     );
   }
 
@@ -112,7 +112,6 @@ export default function AdminDashboard() {
       value: stats?.blogs.total || 0,
       subtext: `${stats?.blogs.published || 0} published, ${stats?.blogs.drafts || 0} drafts`,
       icon: DocumentTextIcon,
-      color: "bg-blue-500",
       href: "/admin/blog",
     },
     {
@@ -120,7 +119,6 @@ export default function AdminDashboard() {
       value: stats?.projects.total || 0,
       subtext: `${stats?.projects.completed || 0} completed, ${stats?.projects.inProgress || 0} in progress`,
       icon: FolderIcon,
-      color: "bg-green-500",
       href: "/admin/projects",
     },
     {
@@ -128,7 +126,6 @@ export default function AdminDashboard() {
       value: stats?.contacts.total || 0,
       subtext: `${stats?.contacts.unread || 0} unread`,
       icon: ChatBubbleLeftRightIcon,
-      color: "bg-amber-500",
       href: "/admin/contact",
     },
     {
@@ -136,197 +133,136 @@ export default function AdminDashboard() {
       value: stats?.testimonials.total || 0,
       subtext: `${stats?.testimonials.pending || 0} pending approval`,
       icon: UsersIcon,
-      color: "bg-purple-500",
       href: "/admin/testimonials",
     },
   ];
 
   const analyticsCards = [
-    {
-      name: "Total Views",
-      value: stats?.blogs.totalViews || 0,
-      icon: EyeIcon,
-      color: "text-blue-500",
-    },
-    {
-      name: "Total Likes",
-      value: stats?.blogs.totalLikes || 0,
-      icon: HeartIcon,
-      color: "text-red-500",
-    },
+    { name: "Total Views", value: stats?.blogs.totalViews || 0, icon: EyeIcon },
+    { name: "Total Likes", value: stats?.blogs.totalLikes || 0, icon: HeartIcon },
     {
       name: "Page Views",
       value: stats?.analytics.totalPageViews || 0,
       icon: ArrowTrendingUpIcon,
-      color: "text-green-500",
     },
     {
       name: "Unique Visitors",
       value: stats?.analytics.uniqueVisitors || 0,
       icon: UsersIcon,
-      color: "text-purple-500",
     },
   ];
 
   const quickActions = [
-    {
-      label: "New Blog Post",
-      href: "/admin/blog/new",
-      icon: DocumentTextIcon,
-    },
-    {
-      label: "New Project",
-      href: "/admin/projects",
-      icon: FolderIcon,
-    },
-    {
-      label: "View Messages",
-      href: "/admin/contact",
-      icon: ChatBubbleLeftRightIcon,
-    },
-    {
-      label: "View Analytics",
-      href: "/admin/analytics",
-      icon: ArrowTrendingUpIcon,
-    },
+    { label: "New Blog Post", href: "/admin/blog/new", icon: DocumentTextIcon },
+    { label: "New Project", href: "/admin/projects", icon: FolderIcon },
+    { label: "View Messages", href: "/admin/contact", icon: ChatBubbleLeftRightIcon },
+    { label: "View Analytics", href: "/admin/analytics", icon: ArrowTrendingUpIcon },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-14">
       {/* Welcome Section */}
-      <Card>
-        <CardContent>
-          <h1 className="font-display text-2xl font-bold text-foreground">
-            Welcome to Admin Dashboard
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Manage your portfolio content, view analytics, and handle user
-            interactions.
-          </p>
-        </CardContent>
-      </Card>
+      <header>
+        <p className="micro-cap text-muted-foreground">Admin / Overview</p>
+        <h1 className="mt-3 display-lg text-foreground">Dashboard</h1>
+        <p className="mt-3 max-w-2xl caption text-muted-foreground">
+          Manage your portfolio content, view analytics, and handle user
+          interactions.
+        </p>
+      </header>
 
       {/* Stats Grid */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-        {statCards.map((card) => (
-          <Link key={card.name} href={card.href}>
-            <Card className="cursor-pointer transition-shadow hover:shadow-md">
-              <CardContent>
-                <div className="flex items-center">
-                  <div className={`shrink-0 rounded-md p-3 ${card.color}`}>
-                    <card.icon className="h-6 w-6 text-white" />
-                  </div>
-                  <div className="ml-5 w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-muted-foreground">
-                      {card.name}
-                    </p>
-                    <p className="text-lg font-medium text-foreground">
-                      {card.value}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {card.subtext}
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-      </div>
+      <section aria-labelledby="content-heading">
+        <h2 id="content-heading" className="mb-4 micro-cap text-muted-foreground">
+          Content
+        </h2>
+        <div className="hairline-grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          {statCards.map((card) => (
+            <Link
+              key={card.name}
+              href={card.href}
+              className="group flex flex-col gap-4 p-6 transition-colors hover:bg-surface"
+            >
+              <div className="flex items-center justify-between">
+                <span className="micro-cap text-muted-foreground">{card.name}</span>
+                <card.icon className="size-4 text-muted-foreground transition-colors group-hover:text-foreground" aria-hidden />
+              </div>
+              <p className="metric text-5xl text-foreground">{card.value}</p>
+              <p className="caption text-muted-foreground">{card.subtext}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       {/* Analytics Cards */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Analytics Overview</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {analyticsCards.map((card) => (
-              <div key={card.name} className="text-center">
-                <div className="flex justify-center">
-                  <card.icon className={`h-8 w-8 ${card.color}`} />
-                </div>
-                <div className="mt-2">
-                  <p className="text-2xl font-semibold text-foreground">
-                    {card.value}
-                  </p>
-                  <p className="text-sm text-muted-foreground">{card.name}</p>
-                </div>
+      <section aria-labelledby="analytics-heading">
+        <h2 id="analytics-heading" className="mb-4 micro-cap text-muted-foreground">
+          Analytics Overview
+        </h2>
+        <div className="hairline-grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
+          {analyticsCards.map((card) => (
+            <div key={card.name} className="flex flex-col gap-3 p-6">
+              <div className="flex items-center justify-between">
+                <span className="micro-cap text-muted-foreground">{card.name}</span>
+                <card.icon className="size-4 text-muted-foreground" aria-hidden />
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              <p className="metric text-4xl text-foreground">{card.value}</p>
+            </div>
+          ))}
+        </div>
+      </section>
 
       {/* Recent Activity */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Activity</CardTitle>
-        </CardHeader>
-        <CardContent>
-          {recentActivity.length > 0 ? (
-            <div className="flow-root">
-              <ul className="-mb-8">
-                {recentActivity.slice(0, 5).map((activity, index) => (
-                  <li key={activity.id}>
-                    <div className="relative pb-8">
-                      {index !== recentActivity.length - 1 && index !== 4 && (
-                        <span
-                          className="absolute top-4 left-4 -ml-px h-full w-0.5 bg-border"
-                          aria-hidden="true"
-                        />
-                      )}
-                      <div className="relative flex space-x-3">
-                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary ring-8 ring-card">
-                          <ClockIcon className="h-4 w-4 text-primary-foreground" />
-                        </span>
-                        <div className="flex min-w-0 flex-1 justify-between space-x-4 pt-1.5">
-                          <div>
-                            <p className="text-sm text-foreground">
-                              {activity.title}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {activity.description}
-                            </p>
-                          </div>
-                          <div className="text-right text-sm whitespace-nowrap text-muted-foreground">
-                            {new Date(activity.timestamp).toLocaleDateString()}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="py-4 text-center text-muted-foreground">
-              No recent activity
-            </p>
-          )}
-        </CardContent>
-      </Card>
+      <section aria-labelledby="activity-heading">
+        <h2 id="activity-heading" className="mb-4 display-md text-foreground">
+          Recent Activity
+        </h2>
+        {recentActivity.length > 0 ? (
+          <ul className="border-t border-border">
+            {recentActivity.slice(0, 5).map((activity) => (
+              <li
+                key={activity.id}
+                className="flex items-start gap-4 border-b border-border py-4"
+              >
+                <ClockIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-foreground">{activity.title}</p>
+                  <p className="caption text-muted-foreground">
+                    {activity.description}
+                  </p>
+                </div>
+                <time className="micro-cap whitespace-nowrap text-muted-foreground">
+                  {new Date(activity.timestamp).toLocaleDateString()}
+                </time>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="border-y border-border py-8 text-center micro-cap text-muted-foreground">
+            No recent activity
+          </p>
+        )}
+      </section>
 
       {/* Quick Actions */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick Actions</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {quickActions.map((action) => (
-              <Button
-                key={action.label}
-                variant="outline"
-                render={<Link href={action.href} />}
-              >
-                <action.icon className="h-4 w-4" />
-                {action.label}
-              </Button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      <section aria-labelledby="actions-heading">
+        <h2 id="actions-heading" className="mb-4 display-md text-foreground">
+          Quick Actions
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          {quickActions.map((action) => (
+            <Button
+              key={action.label}
+              variant="cta"
+              size="cta"
+              render={<Link href={action.href} />}
+            >
+              <action.icon className="size-3.5" aria-hidden />
+              {action.label}
+            </Button>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

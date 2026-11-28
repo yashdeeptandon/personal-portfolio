@@ -1,34 +1,35 @@
 "use client";
 
+import { Segmented } from "@/components/ui/chart-kit";
+
 interface Option<T extends string | number> {
   label: string;
   value: T;
 }
 
+/** Hairline segmented toggle; accepts string or numeric option values. */
 export default function SourceToggle<T extends string | number>({
   value,
   options,
   onChange,
+  ariaLabel = "Source",
 }: {
   value: T;
   options: Option<T>[];
   onChange: (value: T) => void;
+  ariaLabel?: string;
 }) {
   return (
-    <div className="flex items-center gap-1">
-      {options.map((opt) => (
-        <button
-          key={opt.value}
-          onClick={() => onChange(opt.value)}
-          className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-            value === opt.value
-              ? "bg-indigo-500 text-white"
-              : "bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-          }`}
-        >
-          {opt.label}
-        </button>
-      ))}
+    <div className="max-w-full overflow-x-auto">
+      <Segmented
+        ariaLabel={ariaLabel}
+        options={options.map((o) => ({ label: o.label, value: String(o.value) }))}
+        value={String(value)}
+        onChange={(v) => {
+          const match = options.find((o) => String(o.value) === v);
+          if (match) onChange(match.value);
+        }}
+      />
     </div>
   );
 }

@@ -4,27 +4,21 @@ import {
   Bar,
   CartesianGrid,
   ComposedChart,
+  Legend,
   Line,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
-import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart";
 import ChartCard from "@/components/ui/ChartCard";
-import { CHART } from "@/lib/chartTheme";
+import { ChartEmpty, useChartAnimation, useSeriesToggle } from "@/components/ui/chart-kit";
+import { CHART, activeDot, axisProps, barCursor, gridProps, tooltipProps } from "@/lib/chartTheme";
 import type { WeeklyTrend } from "@/types/health";
-
-const config: ChartConfig = {
-  steps_avg: { label: "Avg Steps", color: CHART.ACCENT_INDIGO },
-  active_calories_avg: { label: "Active Cal", color: CHART.ACCENT_AMBER },
-};
 
 interface Props {
   data: WeeklyTrend[];
+  index?: string;
 }
 
 function fmt(d: string) {
@@ -32,66 +26,74 @@ function fmt(d: string) {
   return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
-export default function ActivityTrendsChart({ data }: Props) {
+export default function ActivityTrendsChart({ data, index }: Props) {
+  const s = useSeriesToggle();
+  const anim = useChartAnimation();
   const last26 = data.slice(-26);
 
   return (
     <ChartCard
+      index={index}
       title="Activity Trends"
       subtitle="Weekly average steps (bars) + active calories (line) — last 26 weeks"
       fullWidth
     >
-      <ChartContainer config={config} className="h-[280px] w-full">
-        <ComposedChart data={last26} margin={{ top: 4, right: 20, bottom: 0, left: 0 }}>
-          <CartesianGrid
-            vertical={false}
-            stroke={CHART.GRID_STROKE}
-            strokeOpacity={CHART.GRID_OPACITY}
-          />
-          <XAxis
-            dataKey="week_start"
-            tickFormatter={fmt}
-            tick={{ fontSize: 11, fill: CHART.TICK_FILL }}
-            tickLine={false}
-            axisLine={false}
-            interval="preserveStartEnd"
-          />
-          <YAxis
-            yAxisId="steps"
-            orientation="left"
-            tick={{ fontSize: 11, fill: CHART.TICK_FILL }}
-            tickLine={false}
-            axisLine={false}
-            tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
-          />
-          <YAxis
-            yAxisId="cal"
-            orientation="right"
-            tick={{ fontSize: 11, fill: CHART.TICK_FILL }}
-            tickLine={false}
-            axisLine={false}
-            tickFormatter={(v) => `${v}`}
-          />
-          <ChartTooltip content={<ChartTooltipContent indicator="dot" />} />
-          <Bar
-            yAxisId="steps"
-            dataKey="steps_avg"
-            fill={CHART.ACCENT_INDIGO}
-            opacity={0.65}
-            radius={[3, 3, 0, 0]}
-            maxBarSize={16}
-          />
-          <Line
-            yAxisId="cal"
-            type="monotone"
-            dataKey="active_calories_avg"
-            stroke={CHART.ACCENT_AMBER}
-            strokeWidth={2}
-            dot={false}
-            activeDot={{ r: 4, fill: CHART.ACCENT_AMBER }}
-          />
-        </ComposedChart>
-      </ChartContainer>
+      {last26.length === 0 ? (
+        <ChartEmpty height={280} />
+      ) : (
+        <ResponsiveContainer width="100%" height={280}>
+          <ComposedChart data={last26} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
+            <CartesianGrid {...gridProps} />
+            <XAxis dataKey="week_start" {...axisProps} tickFormatter={fmt} interval="preserveStartEnd" />
+            <YAxis
+              yAxisId="steps"
+              orientation="left"
+              {...axisProps}
+              axisLine={false}
+              width={40}
+              tickFormatter={(v) => `${(v / 1000).toFixed(0)}k`}
+            />
+            <YAxis
+              yAxisId="cal"
+              orientation="right"
+              {...axisProps}
+              axisLine={false}
+              width={40}
+              tickFormatter={(v) => `${v}`}
+            />
+            <Tooltip
+              {...tooltipProps}
+              cursor={barCursor}
+              labelFormatter={(l: unknown) => fmt(String(l))}
+              formatter={(v: unknown, name: unknown) => [Number(v).toLocaleString(), String(name)]}
+            />
+            <Legend {...s.legendProps} />
+            <Bar
+              yAxisId="steps"
+              dataKey="steps_avg"
+              name="Avg steps"
+              fill={CHART.SERIES_4}
+              maxBarSize={16}
+              hide={s.isHidden("steps_avg")}
+              fillOpacity={s.opacity("steps_avg")}
+              {...anim}
+            />
+            <Line
+              yAxisId="cal"
+              type="monotone"
+              dataKey="active_calories_avg"
+              name="Active cal"
+              stroke={CHART.SERIES_1}
+              strokeWidth={2}
+              dot={false}
+              activeDot={activeDot(CHART.SERIES_1)}
+              hide={s.isHidden("active_calories_avg")}
+              strokeOpacity={s.opacity("active_calories_avg")}
+              {...anim}
+            />
+          </ComposedChart>
+        </ResponsiveContainer>
+      )}
     </ChartCard>
   );
 }

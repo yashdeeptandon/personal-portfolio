@@ -2,7 +2,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import SessionProvider from "@/components/SessionProvider";
-import RouteAwareBackground from "@/components/RouteAwareBackground";
+import MotionProvider from "@/components/MotionProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
@@ -18,10 +18,13 @@ const jetbrainsMono = localFont({
   display: "swap",
 });
 
-const spaceGrotesk = localFont({
-  src: [{ path: "../../public/fonts/space-grotesk-normal.woff2", style: "normal" }],
-  variable: "--font-space-grotesk",
+// Roboto Flex variable font (latin subset): wght 100–1000, wdth 25–151.
+// Display type uses the condensed width axis via `font-stretch`.
+const robotoFlex = localFont({
+  src: [{ path: "../../public/fonts/roboto-flex-latin.woff2", style: "normal", weight: "100 1000" }],
+  variable: "--font-roboto-flex",
   display: "swap",
+  declarations: [{ prop: "font-stretch", value: "25% 151%" }],
 });
 
 export const metadata: Metadata = {
@@ -50,10 +53,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           }}
         />
       </head>
-      <body className={`${jetbrainsMono.variable} ${spaceGrotesk.variable} antialiased`} suppressHydrationWarning>
+      <body className={`${jetbrainsMono.variable} ${robotoFlex.variable} antialiased`} suppressHydrationWarning>
         <ThemeProvider>
-          <RouteAwareBackground />
-          <SessionProvider>{children}</SessionProvider>
+          <MotionProvider>
+            <SessionProvider>{children}</SessionProvider>
+          </MotionProvider>
         </ThemeProvider>
         <Analytics />
       </body>
