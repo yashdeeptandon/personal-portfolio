@@ -1,14 +1,8 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import {
-  EyeIcon,
-  UsersIcon,
-  CursorArrowRaysIcon,
-  ChartBarIcon,
-  CalendarIcon,
-} from "@heroicons/react/24/outline";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BarChart3, Calendar, Eye, MousePointerClick, Users } from "lucide-react";
+import StatusMessage from "@/components/ui/StatusMessage";
 import {
   Select,
   SelectContent,
@@ -80,22 +74,18 @@ export default function AnalyticsPage() {
   if (loading) {
     return (
       <div className="flex h-64 items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-primary" />
+        <StatusMessage kind="loading" title="Loading analytics" />
       </div>
     );
   }
 
   if (error) {
-    return (
-      <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4">
-        <p className="text-sm text-destructive">{error}</p>
-      </div>
-    );
+    return <StatusMessage kind="error">{error}</StatusMessage>;
   }
 
   if (!analytics) {
     return (
-      <div className="py-12 text-center text-muted-foreground">
+      <div className="border border-dashed border-border py-12 text-center micro-cap text-muted-foreground">
         No analytics data available.
       </div>
     );
@@ -105,28 +95,28 @@ export default function AnalyticsPage() {
     {
       name: "Total Page Views",
       value: formatNumber(analytics.overview.pageViews),
-      icon: EyeIcon,
+      icon: Eye,
       change: "+12%",
       changeType: "positive",
     },
     {
       name: "Unique Visitors",
       value: formatNumber(analytics.overview.uniqueVisitors),
-      icon: UsersIcon,
+      icon: Users,
       change: "+8%",
       changeType: "positive",
     },
     {
       name: "Total Events",
       value: formatNumber(analytics.overview.totalEvents),
-      icon: CursorArrowRaysIcon,
+      icon: MousePointerClick,
       change: "+15%",
       changeType: "positive",
     },
     {
       name: "Bounce Rate",
       value: `${analytics.overview.bounceRate.toFixed(1)}%`,
-      icon: ChartBarIcon,
+      icon: BarChart3,
       change: "-3%",
       changeType: "negative",
     },
@@ -164,24 +154,23 @@ export default function AnalyticsPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Header */}
-      <div className="sm:flex sm:items-center sm:justify-between">
+      <header className="flex flex-col gap-6 border-b border-border pb-8 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">
-            Analytics
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="micro-cap text-muted-foreground">Admin / Telemetry</p>
+          <h1 className="mt-3 display-lg text-foreground">Analytics</h1>
+          <p className="mt-3 caption text-muted-foreground">
             Track your website performance and visitor behavior.
           </p>
         </div>
-        <div className="mt-4 flex items-center gap-2 sm:mt-0">
-          <CalendarIcon className="h-5 w-5 text-muted-foreground" />
+        <div className="flex items-center gap-3 sm:w-56">
+          <Calendar className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           <Select
             value={period}
             onValueChange={(value) => setPeriod((value as string) ?? "30d")}
           >
-            <SelectTrigger className="w-full">
+            <SelectTrigger className="min-h-11 w-full" aria-label="Period">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -192,93 +181,87 @@ export default function AnalyticsPage() {
             </SelectContent>
           </Select>
         </div>
-      </div>
+      </header>
 
       {/* Stats Overview */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="hairline-grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         {stats.map((stat) => (
-          <Card key={stat.name}>
-            <CardContent>
-              <div className="flex items-center">
-                <stat.icon className="h-6 w-6 shrink-0 text-muted-foreground" />
-                <div className="ml-5 w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-muted-foreground">
-                    {stat.name}
-                  </p>
-                  <div className="flex items-baseline">
-                    <div className="text-2xl font-semibold text-foreground">
-                      {stat.value}
-                    </div>
-                    <div
-                      className={`ml-2 text-sm font-semibold ${
-                        stat.changeType === "positive"
-                          ? "text-green-500"
-                          : "text-red-500"
-                      }`}
-                    >
-                      {stat.change}
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+          <div key={stat.name} className="p-6">
+            <div className="flex items-center justify-between micro-cap text-muted-foreground">
+              <span>{stat.name}</span>
+              <stat.icon className="size-4" aria-hidden />
+            </div>
+            <div className="mt-6 flex items-baseline gap-3">
+              <span className="metric text-5xl text-foreground">{stat.value}</span>
+              <span className="micro-cap text-muted-foreground">
+                <span aria-hidden>{stat.changeType === "positive" ? "▲" : "▼"}</span>{" "}
+                {stat.change}
+              </span>
+            </div>
+          </div>
         ))}
       </div>
 
       {/* Charts and Tables */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {statTables.map((table) => (
-          <Card key={table.title} className="overflow-hidden py-0">
-            <CardHeader className="border-b border-border py-4">
-              <CardTitle>{table.title}</CardTitle>
-            </CardHeader>
-            <CardContent className="py-4">
-              <div className="space-y-4">
+      <div className="hairline-grid grid-cols-1 lg:grid-cols-2">
+        {statTables.map((table) => {
+          const max = Math.max(1, ...table.items.map((i) => i.value));
+          return (
+            <section key={table.title}>
+              <h2 className="border-b border-border px-5 py-4 display-sm text-foreground">
+                {table.title}
+              </h2>
+              <div className="space-y-4 p-5">
+                {table.items.length === 0 && (
+                  <p className="micro-cap text-muted-foreground">No data recorded</p>
+                )}
                 {table.items.map((item, index) => (
-                  <div
-                    key={item.label}
-                    className="flex items-center justify-between gap-4"
-                  >
-                    <div className="flex min-w-0 items-center gap-3">
-                      <span className="text-sm font-medium text-muted-foreground">
-                        {index + 1}
-                      </span>
-                      <span className="max-w-xs truncate text-sm text-foreground">
-                        {item.label}
+                  <div key={item.label}>
+                    <div className="flex items-center justify-between gap-4">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <span className="micro-cap text-ink-mute">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                        <span className="max-w-xs truncate text-sm text-foreground">
+                          {item.label}
+                        </span>
+                      </div>
+                      <span className="shrink-0 metric text-base text-foreground">
+                        {formatNumber(item.value)}
                       </span>
                     </div>
-                    <span className="shrink-0 text-sm font-medium text-foreground">
-                      {formatNumber(item.value)}
-                    </span>
+                    <div aria-hidden className="mt-2 h-px w-full bg-border">
+                      <div
+                        className="h-px bg-foreground"
+                        style={{ width: `${(item.value / max) * 100}%` }}
+                      />
+                    </div>
                   </div>
                 ))}
               </div>
-            </CardContent>
-          </Card>
-        ))}
+            </section>
+          );
+        })}
       </div>
 
       {/* Daily Stats Chart Placeholder */}
-      <Card className="overflow-hidden py-0">
-        <CardHeader className="border-b border-border py-4">
-          <CardTitle>Daily Activity</CardTitle>
-        </CardHeader>
-        <CardContent className="py-6">
-          <div className="flex h-64 items-center justify-center rounded-lg bg-muted">
-            <div className="text-center">
-              <ChartBarIcon className="mx-auto h-12 w-12 text-muted-foreground" />
-              <h3 className="mt-2 text-sm font-medium text-foreground">
-                Chart visualization
-              </h3>
-              <p className="mt-1 text-sm text-muted-foreground">
+      <section className="border border-border">
+        <h2 className="border-b border-border px-5 py-4 display-sm text-foreground">
+          Daily Activity
+        </h2>
+        <div className="p-5">
+          <div className="flex h-64 items-center justify-center border border-dashed border-border bg-surface">
+            <div className="max-w-md px-4 text-center">
+              <BarChart3 className="mx-auto size-8 text-muted-foreground" aria-hidden />
+              <h3 className="mt-3 micro-cap text-foreground">Chart visualization</h3>
+              <p className="mt-1 caption text-muted-foreground">
                 Daily analytics chart would be displayed here with a charting
                 library like Chart.js or Recharts.
               </p>
             </div>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
     </div>
   );
 }

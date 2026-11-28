@@ -1,15 +1,19 @@
 "use client";
 
-import { CHART } from "@/lib/chartTheme";
+import { ArrowUpRight } from "lucide-react";
 import { timeAgo } from "@/lib/tech-performance/timeAgo";
 import type { TimelineEvent } from "@/types/techPerformance";
 
-const PROVIDER_COLOR: Record<string, string> = {
-  github: CHART.ACCENT_GREEN,
-  wakatime: CHART.ACCENT_INDIGO,
-  blog: CHART.ACCENT_CYAN,
-  projects: CHART.ACCENT_AMBER,
-  manual: CHART.ACCENT_RED,
+/**
+ * Providers are marked by node shape (filled / hollow / dashed …) instead of
+ * colour, with the provider name always spelled out next to it.
+ */
+const PROVIDER_MARK: Record<string, string> = {
+  github: "bg-foreground border-foreground",
+  wakatime: "bg-transparent border-foreground",
+  blog: "bg-muted-foreground border-muted-foreground",
+  projects: "bg-transparent border-foreground border-dashed",
+  manual: "bg-foreground border-foreground rotate-45",
 };
 
 const PROVIDER_LABEL: Record<string, string> = {
@@ -32,32 +36,46 @@ const TYPE_LABEL: Record<string, string> = {
 };
 
 export default function TimelineEventRow({ event }: { event: TimelineEvent }) {
-  const color = PROVIDER_COLOR[event.provider] ?? CHART.ACCENT_INDIGO;
+  const mark = PROVIDER_MARK[event.provider] ?? "bg-transparent border-muted-foreground";
   const providerLabel = PROVIDER_LABEL[event.provider] ?? event.provider;
   const typeLabel = TYPE_LABEL[event.type] ?? event.type;
 
   const content = (
-    <div className="flex gap-3 py-2.5">
-      <div className="flex flex-col items-center pt-1 shrink-0">
-        <div className="w-2 h-2 rounded-full" style={{ background: color }} />
-        <div className="w-px flex-1 bg-foreground/10 mt-1" />
+    <div className="flex gap-4 py-3">
+      <div className="flex shrink-0 flex-col items-center pt-1.5">
+        <span aria-hidden className={`block size-2 border ${mark}`} />
+        <span aria-hidden className="mt-1 w-px flex-1 bg-border" />
       </div>
-      <div className="min-w-0 flex-1 pb-1">
-        <p className="text-sm text-foreground truncate">{event.title}</p>
-        <p className="text-xs text-muted-foreground mt-0.5">
-          {providerLabel} · {typeLabel} · {timeAgo(event.timestamp)}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-sm text-foreground">{event.title}</p>
+        <p className="micro-cap mt-1 text-muted-foreground">
+          <span className="text-foreground">{providerLabel}</span> · {typeLabel} ·{" "}
+          <time dateTime={event.timestamp}>{timeAgo(event.timestamp)}</time>
         </p>
       </div>
+      {event.url && (
+        <ArrowUpRight
+          aria-hidden
+          className="mt-1 size-3.5 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground"
+        />
+      )}
     </div>
   );
 
-  if (event.url) {
-    return (
-      <a href={event.url} target="_blank" rel="noopener noreferrer" className="block hover:bg-foreground/3 rounded-md transition-colors -mx-2 px-2">
-        {content}
-      </a>
-    );
-  }
-
-  return content;
+  return (
+    <li className="border-b border-border">
+      {event.url ? (
+        <a
+          href={event.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="group -mx-2 block px-2 transition-colors hover:bg-surface"
+        >
+          {content}
+        </a>
+      ) : (
+        content
+      )}
+    </li>
+  );
 }

@@ -5,12 +5,15 @@ import {
   ReferenceLine, Legend,
 } from "recharts";
 import ChartCard from "@/components/ui/ChartCard";
+import { ChartEmpty, useChartAnimation, useSeriesToggle } from "@/components/ui/chart-kit";
 import type { AggregatedRings } from "@/lib/filterUtils";
-import { CHART } from "@/lib/chartTheme";
+import { SERIES, SERIES_DASH, activeDot, axisProps, gridProps, tooltipProps } from "@/lib/chartTheme";
+import { refLabel, refLineProps } from "./chartBits";
 
 interface Props {
   data: AggregatedRings[];
   granularity: "daily" | "weekly" | "monthly";
+  index?: string;
 }
 
 function fmtDate(date: string, gran: "daily" | "weekly" | "monthly") {
@@ -20,48 +23,70 @@ function fmtDate(date: string, gran: "daily" | "weekly" | "monthly") {
   return d.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
 
-export default function ActivityRingsChart({ data, granularity }: Props) {
+/** Move / Exercise / Stand → three grayscale steps, each with its own dash. */
+const RINGS = [
+  { key: "move", name: "Move", i: 0 },
+  { key: "exercise", name: "Exercise", i: 1 },
+  { key: "stand", name: "Stand", i: 2 },
+] as const;
+
+export default function ActivityRingsChart({ data, granularity, index }: Props) {
+  const s = useSeriesToggle();
+  const anim = useChartAnimation();
   const xInterval = Math.max(0, Math.floor(data.length / 7) - 1);
   const label = granularity === "monthly" ? "Monthly" : "Weekly";
 
   return (
     <ChartCard
+      index={index}
       title="Activity Ring Completion"
       subtitle={`${label} avg % — Move / Exercise / Stand (capped at 150%)`}
     >
-      <ResponsiveContainer width="100%" height={260}>
-        <LineChart data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid stroke={CHART.GRID_STROKE} strokeOpacity={CHART.GRID_OPACITY} vertical={false} />
-          <XAxis
-            dataKey="date"
-            tickFormatter={(d) => fmtDate(d, granularity)}
-            tick={{ fill: CHART.TICK_FILL, fontSize: 11 }}
-            axisLine={{ stroke: CHART.AXIS_STROKE }}
-            tickLine={false}
-            interval={xInterval}
-          />
-          <YAxis
-            tick={{ fill: CHART.TICK_FILL, fontSize: 11 }}
-            axisLine={false}
-            tickLine={false}
-            tickFormatter={(v) => `${v}%`}
-            domain={[0, 150]}
-            width={40}
-          />
-          <ReferenceLine y={100} stroke={CHART.ACCENT_GREEN} strokeDasharray="4 3" strokeWidth={1} />
-          <Tooltip
-            contentStyle={{ background: CHART.TOOLTIP_BG, border: `1px solid ${CHART.TOOLTIP_BORDER}`, borderRadius: 8 }}
-            labelStyle={{ color: "var(--popover-foreground)", fontSize: 12 }}
-            itemStyle={{ color: "var(--popover-foreground)", fontSize: 12 }}
-            labelFormatter={(l: unknown) => fmtDate(l as string, granularity)}
-            formatter={(v: unknown) => [`${Number(v)}%`]}
-          />
-          <Legend wrapperStyle={{ fontSize: 12, color: CHART.TICK_FILL }} />
-          <Line dataKey="move" name="Move" stroke={CHART.ACCENT_RED} strokeWidth={2} dot={false} connectNulls />
-          <Line dataKey="exercise" name="Exercise" stroke={CHART.ACCENT_GREEN} strokeWidth={2} dot={false} connectNulls />
-          <Line dataKey="stand" name="Stand" stroke={CHART.ACCENT_CYAN} strokeWidth={2} dot={false} connectNulls />
-        </LineChart>
-      </ResponsiveContainer>
+      {data.length === 0 ? (
+        <ChartEmpty height={260} />
+      ) : (
+        <ResponsiveContainer width="100%" height={260}>
+          <LineChart data={data} margin={{ top: 6, right: 8, left: 0, bottom: 0 }}>
+            <CartesianGrid {...gridProps} />
+            <XAxis
+              dataKey="date"
+              {...axisProps}
+              tickFormatter={(d) => fmtDate(d, granularity)}
+              interval={xInterval}
+            />
+            <YAxis
+              {...axisProps}
+              axisLine={false}
+              tickFormatter={(v) => `${v}%`}
+              domain={[0, 150]}
+              width={40}
+            />
+            <ReferenceLine y={100} {...refLineProps} label={refLabel("Goal 100%")} />
+            <Tooltip
+              {...tooltipProps}
+              labelFormatter={(l: unknown) => fmtDate(l as string, granularity)}
+              formatter={(v: unknown, name: unknown) => [`${Number(v)}%`, String(name)]}
+            />
+            <Legend {...s.legendProps} />
+            {RINGS.map((r) => (
+              <Line
+                key={r.key}
+                dataKey={r.key}
+                name={r.name}
+                stroke={SERIES[r.i]}
+                strokeDasharray={SERIES_DASH[r.i]}
+                strokeWidth={r.i === 0 ? 2 : 1.5}
+                dot={false}
+                connectNulls
+                activeDot={activeDot(SERIES[r.i])}
+                hide={s.isHidden(r.key)}
+                strokeOpacity={s.opacity(r.key)}
+                {...anim}
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      )}
     </ChartCard>
   );
 }

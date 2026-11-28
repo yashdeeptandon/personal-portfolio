@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Loader2 } from "lucide-react";
 import { validateEmail } from "@/lib/utils/formValidation";
+import { buttonVariants } from "@/components/ui/button";
+import StatusMessage from "@/components/ui/StatusMessage";
 
 interface NewsletterFormData {
   email: string;
@@ -118,138 +121,131 @@ const Newsletter = () => {
     }
   };
 
+  const inputClass =
+    "min-h-11 w-full border border-border bg-transparent px-4 py-3 text-base text-foreground transition-colors duration-200 placeholder:text-ink-mute hover:border-muted-foreground focus-visible:border-foreground focus-visible:outline-none";
+
+  const prefs: { key: keyof NewsletterFormData["preferences"]; label: string; hint: string }[] = [
+    { key: "blogUpdates", label: "Blog Updates", hint: "New articles and tutorials" },
+    { key: "projectUpdates", label: "Project Updates", hint: "Latest work and case studies" },
+    { key: "newsletter", label: "Newsletter", hint: "Monthly roundups and exclusive content" },
+  ];
+
   return (
-    <section className="py-16 bg-linear-to-br from-blue-50 to-indigo-100 dark:from-gray-800 dark:to-gray-900">
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-4">
-            Stay Updated
-          </h2>
-          <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            Subscribe to my newsletter to get the latest updates on my projects, 
-            blog posts, and insights into web development.
-          </p>
-        </div>
-
-        <div className="max-w-2xl mx-auto">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl shadow-xl p-8">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              {/* Email Field */}
-              <div>
-                <label
-                  htmlFor="email"
-                  className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-                >
-                  Email Address *
-                </label>
-                <input
-                  type="email"
-                  id="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  required
-                  className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-colors"
-                  placeholder="your.email@example.com"
-                />
-              </div>
-
-              {/* Name Field */}
-              <div>
-                <label
-                  htmlFor="name"
-                  className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2"
-                >
-                  Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  id="name"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-gray-700 dark:text-white transition-colors"
-                  placeholder="Your Name"
-                />
-              </div>
-
-              {/* Preferences */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">
-                  What would you like to receive?
-                </label>
-                <div className="space-y-3">
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      name="preferences.blogUpdates"
-                      checked={formData.preferences.blogUpdates}
-                      onChange={handleChange}
-                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                    />
-                    <span className="ml-3 text-sm text-gray-700 dark:text-gray-300">
-                      Blog Updates - New articles and tutorials
-                    </span>
-                  </label>
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      name="preferences.projectUpdates"
-                      checked={formData.preferences.projectUpdates}
-                      onChange={handleChange}
-                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                    />
-                    <span className="ml-3 text-sm text-gray-700 dark:text-gray-300">
-                      Project Updates - Latest work and case studies
-                    </span>
-                  </label>
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      name="preferences.newsletter"
-                      checked={formData.preferences.newsletter}
-                      onChange={handleChange}
-                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
-                    />
-                    <span className="ml-3 text-sm text-gray-700 dark:text-gray-300">
-                      Newsletter - Monthly roundups and exclusive content
-                    </span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Submit Button */}
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 text-white font-medium py-3 px-6 rounded-lg transition-colors focus:outline-hidden focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-              >
-                {isSubmitting ? "Subscribing..." : "Subscribe to Newsletter"}
-              </button>
-
-              {/* Status Messages */}
-              {submitStatus === "success" && (
-                <div className="p-4 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg">
-                  <p className="text-green-800 dark:text-green-200 text-sm">
-                    🎉 Thank you for subscribing! Check your email for a welcome message.
-                  </p>
-                </div>
-              )}
-
-              {submitStatus === "error" && errorMessage && (
-                <div className="p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-                  <p className="text-red-800 dark:text-red-200 text-sm">
-                    ❌ {errorMessage}
-                  </p>
-                </div>
-              )}
-
-              {/* Privacy Note */}
-              <p className="text-xs text-gray-500 dark:text-gray-400 text-center">
-                I respect your privacy. Unsubscribe at any time. No spam, ever.
-              </p>
-            </form>
+    <section aria-labelledby="newsletter-heading" className="border-t border-border bg-background">
+      <div className="container-x py-20 md:py-28">
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-[1fr_1.1fr] lg:gap-20">
+          <div>
+            <p className="mb-6 flex items-center gap-4 micro-cap text-muted-foreground">
+              <span className="text-foreground">Newsletter</span>
+              <span aria-hidden className="h-px w-10 bg-foreground" />
+              <span>Transmission</span>
+            </p>
+            <h2 id="newsletter-heading" className="display-lg text-foreground">
+              Stay Updated
+            </h2>
+            <p className="mt-6 max-w-xl body-lg text-muted-foreground">
+              Subscribe to my newsletter to get the latest updates on my projects,
+              blog posts, and insights into web development.
+            </p>
           </div>
+
+          <form onSubmit={handleSubmit} className="space-y-8">
+            {/* Email Field */}
+            <div>
+              <label htmlFor="newsletter-email" className="mb-2 block micro-cap text-muted-foreground">
+                Email Address *
+              </label>
+              <input
+                type="email"
+                id="newsletter-email"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
+                required
+                autoComplete="email"
+                className={inputClass}
+                placeholder="your.email@example.com"
+              />
+            </div>
+
+            {/* Name Field */}
+            <div>
+              <label htmlFor="newsletter-name" className="mb-2 block micro-cap text-muted-foreground">
+                Name (Optional)
+              </label>
+              <input
+                type="text"
+                id="newsletter-name"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
+                autoComplete="name"
+                className={inputClass}
+                placeholder="Your Name"
+              />
+            </div>
+
+            {/* Preferences */}
+            <fieldset>
+              <legend className="mb-3 micro-cap text-muted-foreground">
+                What would you like to receive?
+              </legend>
+              <div className="border-t border-border">
+                {prefs.map((pref) => (
+                  <label
+                    key={pref.key}
+                    className="flex min-h-11 cursor-pointer items-center gap-4 border-b border-border py-3"
+                  >
+                    <span className="relative inline-flex size-4 shrink-0">
+                      <input
+                        type="checkbox"
+                        name={`preferences.${pref.key}`}
+                        checked={formData.preferences[pref.key]}
+                        onChange={handleChange}
+                        className="peer size-4 cursor-pointer appearance-none border border-foreground bg-transparent checked:bg-foreground"
+                      />
+                      <Check
+                        aria-hidden
+                        className="pointer-events-none absolute inset-0 m-auto size-3 text-background opacity-0 peer-checked:opacity-100"
+                        strokeWidth={3}
+                      />
+                    </span>
+                    <span className="text-sm text-foreground">
+                      {pref.label}
+                      <span className="text-muted-foreground"> — {pref.hint}</span>
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+              className={buttonVariants({ variant: "solid", size: "cta", className: "w-full sm:w-auto" })}
+            >
+              {isSubmitting && <Loader2 aria-hidden className="animate-spin" />}
+              {isSubmitting ? "Subscribing..." : "Subscribe to Newsletter"}
+            </button>
+
+            {/* Status Messages */}
+            {submitStatus === "success" && (
+              <StatusMessage kind="success" title="Subscribed">
+                Thank you for subscribing! Check your email for a welcome message.
+              </StatusMessage>
+            )}
+
+            {submitStatus === "error" && errorMessage && (
+              <StatusMessage kind="error">{errorMessage}</StatusMessage>
+            )}
+
+            {/* Privacy Note */}
+            <p className="caption text-ink-mute">
+              I respect your privacy. Unsubscribe at any time. No spam, ever.
+            </p>
+          </form>
         </div>
       </div>
     </section>

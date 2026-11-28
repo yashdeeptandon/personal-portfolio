@@ -1,5 +1,8 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import Newsletter from "@/components/Newsletter";
+import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
 
 // This would typically come from a CMS or database
 const blogPosts = [
@@ -83,239 +86,115 @@ const blogPosts = [
   },
 ];
 
-export default function BlogPage() {
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  };
+type Post = (typeof blogPosts)[number];
 
+const formatDate = (dateString: string) =>
+  new Date(dateString).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "2-digit",
+  });
+
+function PostRow({ post, index }: { post: Post; index: number }) {
+  return (
+    <li className="border-b border-border">
+      <Link
+        href={`/blog/${post.slug}`}
+        className="group grid grid-cols-1 gap-4 py-8 transition-colors duration-300 md:grid-cols-[180px_1fr_auto] md:gap-10 md:py-10"
+      >
+        <div className="flex flex-row flex-wrap gap-x-4 gap-y-1 micro-cap text-muted-foreground md:flex-col">
+          <span className="text-foreground">{String(index + 1).padStart(2, "0")}</span>
+          <time dateTime={post.publishDate}>{formatDate(post.publishDate)}</time>
+          <span>{post.category}</span>
+        </div>
+        <div className="min-w-0">
+          <h3 className="display-md text-foreground underline-offset-[6px] group-hover:underline">
+            {post.title}
+          </h3>
+          <p className="mt-3 max-w-3xl text-muted-foreground line-clamp-2">{post.excerpt}</p>
+          <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 micro-cap text-ink-mute" aria-label="Tags">
+            {post.tags.slice(0, 3).map((tag) => (
+              <li key={tag}>#{tag}</li>
+            ))}
+          </ul>
+        </div>
+        <div className="flex items-center justify-between gap-6 md:flex-col md:items-end md:justify-between">
+          <span className="micro-cap text-muted-foreground">{post.readTime}</span>
+          <span className="inline-flex items-center gap-2 button-cap text-foreground">
+            <span className="sr-only md:not-sr-only">Read</span>
+            <ArrowRight
+              aria-hidden
+              className="size-4 transition-transform duration-300 ease-out-expo group-hover:translate-x-1.5"
+            />
+          </span>
+        </div>
+      </Link>
+    </li>
+  );
+}
+
+export default function BlogPage() {
   const featuredPosts = blogPosts.filter((post) => post.featured);
   const recentPosts = blogPosts.slice(0, 6);
 
   return (
-    <div className="min-h-screen">
-      {/* Navigation */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/70 dark:bg-gray-900/70 backdrop-blur-md shadow-lg">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-4">
-            <Link
-              href="/"
-              className="text-2xl font-bold text-gray-900 dark:text-white hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-            >
-              Yashdeep Tandon
-            </Link>
-            <div className="flex space-x-6">
-              <Link
-                href="/"
-                className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-              >
-                Home
-              </Link>
-              <Link
-                href="/#about"
-                className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-              >
-                About
-              </Link>
-              <Link
-                href="/newsletter"
-                className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-              >
-                Newsletter
-              </Link>
-              <Link
-                href="/#contact"
-                className="text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition-colors"
-              >
-                Contact
-              </Link>
+    <div className="min-h-screen bg-background text-foreground">
+      <Navigation variant="page" />
+
+      <main id="main">
+        {/* Page header */}
+        <header className="container-x pt-32 pb-16 md:pt-44 md:pb-24">
+          <p className="mb-6 flex items-center gap-4 micro-cap text-muted-foreground">
+            <span className="text-foreground">Journal</span>
+            <span aria-hidden className="h-px w-10 bg-foreground" />
+            <span>{blogPosts.length} entries</span>
+          </p>
+          <h1 className="display-xl text-foreground">Blog &amp; Articles</h1>
+          <p className="mt-6 max-w-2xl body-lg text-muted-foreground">
+            Insights, tutorials, and thoughts on web development, technology
+            trends, and software engineering
+          </p>
+        </header>
+
+        {/* Featured Posts */}
+        <section aria-labelledby="featured-heading" className="border-t border-border">
+          <div className="container-x py-16 md:py-24">
+            <div className="mb-8 flex items-baseline justify-between gap-4">
+              <h2 id="featured-heading" className="micro-cap text-foreground">
+                01 — Featured Articles
+              </h2>
+              <span className="micro-cap text-muted-foreground">{featuredPosts.length}</span>
             </div>
+            <ol className="border-t border-foreground">
+              {featuredPosts.map((post, i) => (
+                <PostRow key={post.id} post={post} index={i} />
+              ))}
+            </ol>
           </div>
-        </div>
-      </nav>
+        </section>
 
-      {/* Hero Section */}
-      <div className="relative pt-20 pb-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center">
-            <h1 className="text-4xl sm:text-5xl font-bold text-gray-900 dark:text-white mb-6">
-              Blog &amp; Articles
-            </h1>
-            <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-              Insights, tutorials, and thoughts on web development, technology
-              trends, and software engineering
-            </p>
+        {/* All Posts */}
+        <section aria-labelledby="all-heading" className="border-t border-border">
+          <div className="container-x py-16 md:py-24">
+            <div className="mb-8 flex items-baseline justify-between gap-4">
+              <h2 id="all-heading" className="micro-cap text-foreground">
+                02 — All Articles
+              </h2>
+              <span className="micro-cap text-muted-foreground">{recentPosts.length}</span>
+            </div>
+            <ol className="border-t border-foreground">
+              {recentPosts.map((post, i) => (
+                <PostRow key={post.id} post={post} index={i} />
+              ))}
+            </ol>
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* Featured Posts */}
-      <section className="py-16 bg-white/15 dark:bg-gray-900/15 backdrop-blur-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white text-center mb-12">
-            Featured Articles
-          </h2>
-          <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-8">
-            {featuredPosts.map((post) => (
-              <article
-                key={post.id}
-                className="bg-white dark:bg-gray-800 rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-2"
-              >
-                <div className="relative h-48 bg-linear-to-br from-blue-400 to-purple-500">
-                  <div className="absolute inset-0 flex items-center justify-center text-white text-6xl font-bold opacity-20">
-                    {post.title.charAt(0)}
-                  </div>
-                  <div className="absolute top-4 right-4 bg-yellow-400 text-yellow-900 px-2 py-1 rounded-full text-xs font-semibold">
-                    Featured
-                  </div>
-                  <div className="absolute bottom-4 left-4 bg-black/50 text-white px-2 py-1 rounded text-sm">
-                    {post.readTime}
-                  </div>
-                </div>
+        {/* Newsletter Signup */}
+        <Newsletter />
+      </main>
 
-                <div className="p-6">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded text-sm font-medium">
-                      {post.category}
-                    </span>
-                    <span className="text-gray-500 dark:text-gray-400 text-sm">
-                      {formatDate(post.publishDate)}
-                    </span>
-                  </div>
-
-                  <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-3 line-clamp-2">
-                    {post.title}
-                  </h3>
-
-                  <p className="text-gray-600 dark:text-gray-300 mb-4 text-sm line-clamp-3">
-                    {post.excerpt}
-                  </p>
-
-                  <div className="flex flex-wrap gap-2 mb-4">
-                    {post.tags.slice(0, 3).map((tag) => (
-                      <span
-                        key={tag}
-                        className="bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-300 px-2 py-1 rounded text-xs"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  <Link
-                    href={`/blog/${post.slug}`}
-                    className="inline-flex items-center text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium text-sm"
-                  >
-                    Read More
-                    <svg
-                      className="w-4 h-4 ml-1"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M9 5l7 7-7 7"
-                      />
-                    </svg>
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* All Posts */}
-      <section className="py-16 bg-gray-50/15 dark:bg-gray-800/15 backdrop-blur-xs">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white text-center mb-12">
-            All Articles
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {recentPosts.map((post) => (
-              <article
-                key={post.id}
-                className="bg-white dark:bg-gray-700 rounded-lg shadow-lg overflow-hidden hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1"
-              >
-                <div className="relative h-40 bg-linear-to-br from-gray-400 to-gray-600">
-                  <div className="absolute inset-0 flex items-center justify-center text-white text-4xl font-bold opacity-30">
-                    {post.title.charAt(0)}
-                  </div>
-                  <div className="absolute top-3 right-3 bg-black/50 text-white px-2 py-1 rounded text-xs">
-                    {post.readTime}
-                  </div>
-                </div>
-
-                <div className="p-5">
-                  <div className="flex items-center justify-between mb-3">
-                    <span className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded text-xs font-medium">
-                      {post.category}
-                    </span>
-                    <span className="text-gray-500 dark:text-gray-400 text-xs">
-                      {formatDate(post.publishDate)}
-                    </span>
-                  </div>
-
-                  <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-2 line-clamp-2">
-                    {post.title}
-                  </h3>
-
-                  <p className="text-gray-600 dark:text-gray-300 mb-3 text-sm line-clamp-2">
-                    {post.excerpt}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1 mb-3">
-                    {post.tags.slice(0, 2).map((tag) => (
-                      <span
-                        key={tag}
-                        className="bg-gray-100 dark:bg-gray-600 text-gray-700 dark:text-gray-300 px-2 py-1 rounded text-xs"
-                      >
-                        #{tag}
-                      </span>
-                    ))}
-                  </div>
-
-                  <Link
-                    href={`/blog/${post.slug}`}
-                    className="inline-flex items-center text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-medium text-sm"
-                  >
-                    Read More
-                    <svg
-                      className="w-4 h-4 ml-1"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth="2"
-                        d="M9 5l7 7-7 7"
-                      />
-                    </svg>
-                  </Link>
-                </div>
-              </article>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Newsletter Signup */}
-      <Newsletter />
-
-      {/* Footer */}
-      <footer className="bg-gray-900/80 backdrop-blur-md text-white py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p>&copy; 2024 Yashdeep Tandon. All rights reserved.</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

@@ -5,10 +5,17 @@ import type {
   WakaTimeSummariesResponse,
   WakaTimeStatsResponse,
   WakaTimeAllTimeResponse,
+  WakaTimeGoalsResponse,
 } from "./types";
 
-function authHeader(apiKey: string): string {
-  return `Basic ${Buffer.from(`${apiKey}:`).toString("base64")}`;
+/**
+ * OAuth access tokens (`waka_tok_…`) use Bearer auth. Legacy API keys use
+ * Basic auth, but WakaTime now rejects them for read endpoints with a 403
+ * ("API Keys are only for plugins").
+ */
+function authHeader(credential: string): string {
+  if (credential.startsWith("waka_tok_")) return `Bearer ${credential}`;
+  return `Basic ${Buffer.from(`${credential}:`).toString("base64")}`;
 }
 
 async function get<T>(apiKey: string, path: string, timeoutMs = 20_000): Promise<T> {
@@ -54,4 +61,8 @@ export function fetchWakaTimeAllTime(
   apiKey: string
 ): Promise<WakaTimeAllTimeResponse> {
   return get(apiKey, `/users/current/all_time_since_today`);
+}
+
+export function fetchWakaTimeGoals(apiKey: string): Promise<WakaTimeGoalsResponse> {
+  return get(apiKey, `/users/current/goals`);
 }

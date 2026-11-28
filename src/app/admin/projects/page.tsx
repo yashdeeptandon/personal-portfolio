@@ -5,7 +5,6 @@ import Link from "next/link";
 import {
   PlusIcon,
   PencilIcon,
-  TrashIcon,
   EyeIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/24/outline";
@@ -13,7 +12,8 @@ import { IProject } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
+import StatusMessage from "@/components/ui/StatusMessage";
+import { Trash2 } from "lucide-react";
 import {
   Select,
   SelectContent,
@@ -115,35 +115,35 @@ export default function ProjectsPage() {
 
   if (loading && projects.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-primary" />
+      <div className="py-16">
+        <StatusMessage kind="loading" title="Loading projects" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Header */}
-      <div className="sm:flex sm:items-center sm:justify-between">
+      <div className="sm:flex sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">
+          <p className="micro-cap text-muted-foreground">Admin / Work</p>
+          <h1 className="mt-3 display-lg text-foreground">
             Projects
           </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-3 caption text-muted-foreground">
             Manage your portfolio projects and showcase your work.
           </p>
         </div>
         <div className="mt-4 sm:mt-0">
-          <Button render={<Link href="/admin/projects/new" />}>
-            <PlusIcon className="h-4 w-4" />
+          <Button variant="solid" size="cta" render={<Link href="/admin/projects/new" />}>
+            <PlusIcon className="size-3.5" aria-hidden />
             New Project
           </Button>
         </div>
       </div>
 
       {/* Filters */}
-      <Card>
-        <CardContent>
+      <div className="border-y border-border py-6">
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <div className="space-y-2">
               <Label htmlFor="search" className="sr-only">
@@ -154,7 +154,7 @@ export default function ProjectsPage() {
                 <Input
                   type="text"
                   id="search"
-                  className="pl-8"
+                  className="min-h-11 pl-8"
                   placeholder="Search projects..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
@@ -169,7 +169,7 @@ export default function ProjectsPage() {
                 value={statusFilter}
                 onValueChange={(value) => setStatusFilter((value as string) ?? "all")}
               >
-                <SelectTrigger id="status" className="w-full">
+                <SelectTrigger id="status" className="min-h-11 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -182,44 +182,43 @@ export default function ProjectsPage() {
               </Select>
             </div>
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Error Message */}
       {error && (
-        <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4">
-          <p className="text-sm text-destructive">{error}</p>
-        </div>
+        <StatusMessage kind="error">
+          <p>{error}</p>
+        </StatusMessage>
       )}
 
       {/* Projects List */}
-      <Card className="overflow-hidden py-0">
+      <div className="border-y border-border">
         <ul className="divide-y divide-border">
           {projects.length === 0 ? (
-            <li className="px-6 py-12 text-center text-muted-foreground">
+            <li className="py-16 text-center micro-cap text-muted-foreground">
               {searchTerm || statusFilter !== "all"
                 ? "No projects found matching your criteria."
                 : "No projects yet. Create your first project!"}
             </li>
           ) : (
             projects.map((project) => (
-              <li key={project._id} className="px-6 py-4">
-                <div className="flex items-center justify-between gap-4">
+              <li key={project._id} className="py-6">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-3">
                       {project.featuredImage && (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
-                          className="h-12 w-12 rounded-lg object-cover"
+                          className="size-12 border border-border object-cover grayscale"
                           src={project.featuredImage}
                           alt={project.title}
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <h3 className="truncate text-lg font-medium text-foreground">
+                        <h3 className="truncate display-sm text-foreground">
                           {project.title}
                         </h3>
-                        <p className="truncate text-sm text-muted-foreground">
+                        <p className="truncate caption text-muted-foreground">
                           {project.shortDescription}
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-3">
@@ -227,23 +226,24 @@ export default function ProjectsPage() {
                             {project.status.charAt(0).toUpperCase() +
                               project.status.slice(1).replace("-", " ")}
                           </Badge>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="micro-cap text-muted-foreground">
                             {project.technologies?.slice(0, 3).join(", ") ||
                               "No technologies"}
                             {(project.technologies?.length || 0) > 3 && "..."}
                           </span>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="micro-cap text-muted-foreground">
                             {new Date(project.createdAt).toLocaleDateString()}
                           </span>
                         </div>
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-2">
                     {project.liveUrl && (
                       <Button
-                        variant="ghost"
-                        size="icon-sm"
+                        variant="hairline"
+                        size="sm"
+                        aria-label={`View ${project.title} live`}
                         render={
                           <a
                             href={project.liveUrl}
@@ -252,22 +252,27 @@ export default function ProjectsPage() {
                           />
                         }
                       >
-                        <EyeIcon className="h-4 w-4" />
+                        <EyeIcon className="size-3.5" aria-hidden />
+                        View
                       </Button>
                     )}
                     <Button
-                      variant="outline"
-                      size="icon-sm"
+                      variant="hairline"
+                      size="sm"
                       render={<Link href={`/admin/projects/${project._id}/edit`} />}
+                      aria-label={`Edit ${project.title}`}
                     >
-                      <PencilIcon className="h-4 w-4" />
+                      <PencilIcon className="size-3.5" aria-hidden />
+                      Edit
                     </Button>
                     <Button
                       variant="destructive"
-                      size="icon-sm"
+                      size="sm"
                       onClick={() => handleDelete(project._id)}
+                      aria-label={`Delete ${project.title}`}
                     >
-                      <TrashIcon className="h-4 w-4" />
+                      <Trash2 className="size-3.5" aria-hidden />
+                      Delete
                     </Button>
                   </div>
                 </div>
@@ -275,12 +280,12 @@ export default function ProjectsPage() {
             ))
           )}
         </ul>
-      </Card>
+      </div>
 
       {/* Pagination */}
       {pagination.pages > 1 && (
         <div className="flex items-center justify-between border-t border-border pt-4">
-          <p className="text-sm text-muted-foreground">
+          <p className="micro-cap text-muted-foreground">
             Showing{" "}
             <span className="font-medium text-foreground">
               {(currentPage - 1) * pagination.limit + 1}
@@ -297,7 +302,7 @@ export default function ProjectsPage() {
           </p>
           <div className="flex gap-2">
             <Button
-              variant="outline"
+              variant="hairline"
               size="sm"
               onClick={() => setCurrentPage(currentPage - 1)}
               disabled={!pagination.hasPrev}
@@ -305,7 +310,7 @@ export default function ProjectsPage() {
               Previous
             </Button>
             <Button
-              variant="outline"
+              variant="hairline"
               size="sm"
               onClick={() => setCurrentPage(currentPage + 1)}
               disabled={!pagination.hasNext}

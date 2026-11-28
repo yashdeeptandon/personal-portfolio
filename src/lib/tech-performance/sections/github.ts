@@ -5,15 +5,19 @@ import type {
   GitHubReposData,
   GitHubLanguagesData,
   GitHubOssContributionsData,
+  GitHubPinnedData,
+  GitHubHistoryData,
 } from "@/types/techPerformance";
 
 export async function getGithubSection() {
-  const [profile, contributions, repos, languages, oss] = await Promise.all([
+  const [profile, contributions, repos, languages, oss, pinned, history] = await Promise.all([
     readSnapshot("github:profile", "github"),
     readSnapshot("github:contributions", "github"),
     readSnapshot("github:repos", "github"),
     readSnapshot("github:languages", "github"),
     readSnapshot("github:oss-contributions", "github"),
+    readSnapshot("github:pinned", "github"),
+    readSnapshot("github:history", "github"),
   ]);
 
   return {
@@ -24,6 +28,8 @@ export async function getGithubSection() {
     languages: (languages?.data as GitHubLanguagesData | undefined) ?? null,
     ossContributions:
       (oss?.data as GitHubOssContributionsData | undefined) ?? null,
+    pinned: (pinned?.data as GitHubPinnedData | undefined) ?? null,
+    history: (history?.data as GitHubHistoryData | undefined) ?? null,
     dataSource: sourceInfo(contributions, "github"),
   };
 }

@@ -1,268 +1,142 @@
-import Newsletter from "@/components/Newsletter";
 import Link from "next/link";
+import { ArrowRight, BookOpen, Check, Layers, Zap } from "lucide-react";
+import Newsletter from "@/components/Newsletter";
+import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
+import { buttonVariants } from "@/components/ui/button";
+
+const benefits = [
+  {
+    icon: BookOpen,
+    title: "Blog Updates",
+    body: "Get notified when I publish new articles, tutorials, and insights about web development.",
+  },
+  {
+    icon: Layers,
+    title: "Project Updates",
+    body: "Be the first to know about my latest projects, case studies, and open-source contributions.",
+  },
+  {
+    icon: Zap,
+    title: "Exclusive Content",
+    body: "Access to exclusive tips, behind-the-scenes content, and early previews of upcoming work.",
+  },
+];
+
+const recentPosts = [
+  {
+    category: "React",
+    readTime: "8 min read",
+    title: "Building Scalable React Applications",
+    excerpt:
+      "Learn how to structure React applications for scalability, maintainability, and performance...",
+    href: "/blog/building-scalable-react-applications",
+  },
+  {
+    category: "Next.js",
+    readTime: "6 min read",
+    title: "Next.js 14 App Router Guide",
+    excerpt:
+      "A comprehensive guide to the new App Router in Next.js 14 with practical examples...",
+    href: "/blog/nextjs-14-app-router-guide",
+  },
+];
 
 export default function NewsletterPage() {
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <header className="bg-white/70 dark:bg-gray-800/70 backdrop-blur-md shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center py-6">
-            <div className="flex items-center">
-              <Link
-                href="/"
-                className="text-2xl font-bold text-gray-900 dark:text-white"
-              >
-                Yashdeep Tandon
-              </Link>
-            </div>
-            <nav className="hidden md:flex space-x-8">
-              <Link
-                href="/"
-                className="text-gray-500 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
-              >
-                Home
-              </Link>
-              <Link
-                href="/blog"
-                className="text-gray-500 hover:text-gray-900 dark:text-gray-300 dark:hover:text-white"
-              >
-                Blog
-              </Link>
-              <Link
-                href="/newsletter"
-                className="text-blue-600 dark:text-blue-400 font-medium"
-              >
-                Newsletter
-              </Link>
-            </nav>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-background text-foreground">
+      <Navigation variant="page" />
 
-      {/* Hero Section */}
-      <section className="py-16">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold text-gray-900 dark:text-white mb-6">
-            Join My Newsletter
-          </h1>
-          <p className="text-xl text-gray-600 dark:text-gray-300 mb-8 max-w-3xl mx-auto">
+      <main id="main">
+        {/* Hero Section */}
+        <header className="container-x pt-32 pb-16 md:pt-44 md:pb-24">
+          <p className="mb-6 flex items-center gap-4 micro-cap text-muted-foreground">
+            <span className="text-foreground">Newsletter</span>
+            <span aria-hidden className="h-px w-10 bg-foreground" />
+            <span>Subscribe</span>
+          </p>
+          <h1 className="display-xl text-foreground">Join My Newsletter</h1>
+          <p className="mt-6 max-w-2xl body-lg text-muted-foreground">
             Get exclusive insights, tutorials, and updates on web development,
             React, Next.js, and my latest projects delivered directly to your
             inbox.
           </p>
-          <div className="flex flex-wrap justify-center gap-4 text-sm text-gray-500 dark:text-gray-400">
-            <span className="flex items-center">
-              <svg
-                className="w-4 h-4 mr-2 text-green-500"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              No spam, ever
-            </span>
-            <span className="flex items-center">
-              <svg
-                className="w-4 h-4 mr-2 text-green-500"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              Unsubscribe anytime
-            </span>
-            <span className="flex items-center">
-              <svg
-                className="w-4 h-4 mr-2 text-green-500"
-                fill="currentColor"
-                viewBox="0 0 20 20"
-              >
-                <path
-                  fillRule="evenodd"
-                  d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                  clipRule="evenodd"
-                />
-              </svg>
-              Weekly updates
-            </span>
+          <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-3 micro-cap text-muted-foreground">
+            {["No spam, ever", "Unsubscribe anytime", "Weekly updates"].map((item) => (
+              <li key={item} className="inline-flex items-center gap-2">
+                <Check aria-hidden className="size-3.5 text-foreground" />
+                {item}
+              </li>
+            ))}
+          </ul>
+        </header>
+
+        {/* Newsletter Signup */}
+        <Newsletter />
+
+        {/* What You'll Get */}
+        <section aria-labelledby="benefits-heading" className="border-t border-border">
+          <div className="container-x py-16 md:py-24">
+            <h2 id="benefits-heading" className="mb-10 display-lg text-foreground">
+              What You&apos;ll Get
+            </h2>
+            <ul className="hairline-grid grid-cols-1 md:grid-cols-3">
+              {benefits.map(({ icon: Icon, title, body }, i) => (
+                <li key={title} className="flex flex-col gap-6 p-6 md:p-10">
+                  <div className="flex items-center justify-between">
+                    <span className="micro-cap text-muted-foreground">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <Icon aria-hidden className="size-5 text-foreground" strokeWidth={1.5} />
+                  </div>
+                  <h3 className="display-sm text-foreground">{title}</h3>
+                  <p className="text-muted-foreground">{body}</p>
+                </li>
+              ))}
+            </ul>
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Newsletter Signup */}
-      <Newsletter />
-
-      {/* What You'll Get */}
-      <section className="py-16 bg-white/15 dark:bg-gray-800/15 backdrop-blur-xs">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white text-center mb-12">
-            What You&apos;ll Get
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            <div className="text-center">
-              <div className="bg-blue-100 dark:bg-blue-900/20 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                <svg
-                  className="w-8 h-8 text-blue-600 dark:text-blue-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.746 0 3.332.477 4.5 1.253v13C20.832 18.477 19.246 18 17.5 18c-1.746 0-3.332.477-4.5 1.253"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                Blog Updates
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                Get notified when I publish new articles, tutorials, and
-                insights about web development.
-              </p>
+        {/* Recent Posts Preview */}
+        <section aria-labelledby="recent-heading" className="border-t border-border">
+          <div className="container-x py-16 md:py-24">
+            <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+              <h2 id="recent-heading" className="display-lg text-foreground">
+                Recent Blog Posts
+              </h2>
+              <Link href="/blog" className={buttonVariants({ variant: "cta", size: "cta" })}>
+                View All Posts
+                <ArrowRight aria-hidden />
+              </Link>
             </div>
-
-            <div className="text-center">
-              <div className="bg-purple-100 dark:bg-purple-900/20 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                <svg
-                  className="w-8 h-8 text-purple-600 dark:text-purple-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                Project Updates
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                Be the first to know about my latest projects, case studies, and
-                open-source contributions.
-              </p>
-            </div>
-
-            <div className="text-center">
-              <div className="bg-green-100 dark:bg-green-900/20 rounded-full w-16 h-16 flex items-center justify-center mx-auto mb-4">
-                <svg
-                  className="w-8 h-8 text-green-600 dark:text-green-400"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth="2"
-                    d="M13 10V3L4 14h7v7l9-11h-7z"
-                  />
-                </svg>
-              </div>
-              <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                Exclusive Content
-              </h3>
-              <p className="text-gray-600 dark:text-gray-300">
-                Access to exclusive tips, behind-the-scenes content, and early
-                previews of upcoming work.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Recent Posts Preview */}
-      <section className="py-16 bg-gray-50/15 dark:bg-gray-900/15 backdrop-blur-xs">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-gray-900 dark:text-white text-center mb-12">
-            Recent Blog Posts
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <article className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
-              <div className="p-6">
-                <div className="flex items-center mb-3">
-                  <span className="bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 px-2 py-1 rounded text-sm">
-                    React
-                  </span>
-                  <span className="text-gray-500 dark:text-gray-400 text-sm ml-3">
-                    8 min read
-                  </span>
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                  Building Scalable React Applications
-                </h3>
-                <p className="text-gray-600 dark:text-gray-300 mb-4">
-                  Learn how to structure React applications for scalability,
-                  maintainability, and performance...
-                </p>
+            <div className="hairline-grid grid-cols-1 md:grid-cols-2">
+              {recentPosts.map((post) => (
                 <Link
-                  href="/blog/building-scalable-react-applications"
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
+                  key={post.href}
+                  href={post.href}
+                  className="group flex flex-col gap-4 p-6 transition-colors duration-300 hover:bg-surface md:p-10"
                 >
-                  Read more →
-                </Link>
-              </div>
-            </article>
-
-            <article className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
-              <div className="p-6">
-                <div className="flex items-center mb-3">
-                  <span className="bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200 px-2 py-1 rounded text-sm">
-                    Next.js
+                  <div className="flex flex-wrap items-center gap-x-4 micro-cap text-muted-foreground">
+                    <span className="text-foreground">{post.category}</span>
+                    <span>{post.readTime}</span>
+                  </div>
+                  <h3 className="display-md text-foreground">{post.title}</h3>
+                  <p className="text-muted-foreground">{post.excerpt}</p>
+                  <span className="mt-auto inline-flex items-center gap-2 pt-2 button-cap text-foreground">
+                    Read more
+                    <ArrowRight
+                      aria-hidden
+                      className="size-4 transition-transform duration-300 group-hover:translate-x-1.5"
+                    />
                   </span>
-                  <span className="text-gray-500 dark:text-gray-400 text-sm ml-3">
-                    6 min read
-                  </span>
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">
-                  Next.js 14 App Router Guide
-                </h3>
-                <p className="text-gray-600 dark:text-gray-300 mb-4">
-                  A comprehensive guide to the new App Router in Next.js 14 with
-                  practical examples...
-                </p>
-                <Link
-                  href="/blog/nextjs-14-app-router-guide"
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
-                >
-                  Read more →
                 </Link>
-              </div>
-            </article>
+              ))}
+            </div>
           </div>
+        </section>
+      </main>
 
-          <div className="text-center mt-8">
-            <Link
-              href="/blog"
-              className="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-blue-600 hover:bg-blue-700 transition-colors"
-            >
-              View All Posts
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="bg-gray-900/80 backdrop-blur-md text-white py-8">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-          <p>&copy; 2024 Yashdeep Tandon. All rights reserved.</p>
-        </div>
-      </footer>
+      <Footer />
     </div>
   );
 }

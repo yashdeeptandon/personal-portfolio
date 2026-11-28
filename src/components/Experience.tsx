@@ -1,8 +1,13 @@
 "use client";
 
-import { motion } from "framer-motion";
-import AnimatedSection from "./ui/AnimatedSection";
-import CountUp from "./ui/CountUp";
+import { useRef, useState } from "react";
+import { AnimatePresence, motion, useScroll, useSpring, useTransform } from "framer-motion";
+import { Plus } from "lucide-react";
+import { Section, SectionHeader } from "@/components/ui/Section";
+import Badge from "@/components/ui/Badge";
+import CountUp from "@/components/ui/CountUp";
+
+const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 const experiences = [
   {
@@ -46,23 +51,6 @@ const experiences = [
   },
 ];
 
-const cubicEase: [number, number, number, number] = [0.25, 0.1, 0.25, 1];
-
-const cardVariants = {
-  hidden: (isEven: boolean) => ({ opacity: 0, x: isEven ? -60 : 60 }),
-  visible: { opacity: 1, x: 0, transition: { duration: 0.7, ease: cubicEase } },
-};
-
-const achievementVariants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.06, delayChildren: 0.2 } },
-};
-
-const achievementItem = {
-  hidden: { opacity: 0, x: -10 },
-  visible: { opacity: 1, x: 0, transition: { duration: 0.3 } },
-};
-
 const stats = [
   { value: 2, suffix: "+", label: "Years Experience" },
   { value: 1, suffix: "", label: "Companies" },
@@ -70,158 +58,152 @@ const stats = [
   { value: 15, suffix: "+", label: "Technologies Mastered" },
 ];
 
-const Experience = () => {
+export default function Experience({ index = "03" }: { index?: string }) {
+  const timelineRef = useRef<HTMLOListElement>(null);
+  const [open, setOpen] = useState<Set<number>>(() => new Set([experiences[0].id]));
+
+  const { scrollYProgress } = useScroll({
+    target: timelineRef,
+    offset: ["start 75%", "end 60%"],
+  });
+  const progress = useSpring(useTransform(scrollYProgress, [0, 1], [0, 1]), {
+    stiffness: 120,
+    damping: 30,
+    restDelta: 0.001,
+  });
+
+  const toggle = (id: number) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
   return (
-    <section id="experience" className="py-20 bg-white/8 dark:bg-black/10 backdrop-blur-[2px]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <AnimatedSection className="text-center mb-16">
-          <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 dark:text-white mb-4">
-            Professional Experience
-          </h2>
-          <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
-            My journey through various roles and companies, building expertise and delivering impactful solutions
-          </p>
-        </AnimatedSection>
+    <Section id="experience">
+      <SectionHeader
+        index={index}
+        label="Experience"
+        title="Professional experience"
+        lead="My journey through various roles, building expertise and delivering impactful solutions."
+      />
 
-        <div className="relative">
-          {/* Timeline line */}
-          <div className="absolute left-8 md:left-1/2 transform md:-translate-x-px top-0 bottom-0 w-0.5 bg-linear-to-b from-blue-600 via-indigo-500 to-transparent" />
+      <ol ref={timelineRef} className="relative">
+        {/* Track + scroll-linked fill */}
+        <span aria-hidden className="absolute top-0 bottom-0 left-[5px] w-px bg-border md:left-[calc(25%+5px)]" />
+        <motion.span
+          aria-hidden
+          style={{ scaleY: progress }}
+          className="absolute top-0 bottom-0 left-[5px] w-px origin-top bg-foreground md:left-[calc(25%+5px)]"
+        />
 
-          <div className="space-y-16">
-            {experiences.map((exp, index) => (
-              <div
-                key={exp.id}
-                className={`relative flex items-start ${index % 2 === 0 ? "md:flex-row" : "md:flex-row-reverse"}`}
-              >
-                {/* Timeline dot */}
-                <div className="absolute left-8 md:left-1/2 transform -translate-x-1/2 z-10 mt-6">
-                  <div className="w-5 h-5 bg-linear-to-br from-blue-500 to-indigo-600 rounded-full border-4 border-white dark:border-gray-900 shadow-lg shadow-blue-500/30">
-                    {exp.current && (
-                      <div className="absolute inset-0 bg-blue-500 rounded-full animate-ping opacity-75" />
-                    )}
-                  </div>
-                </div>
-
-                {/* Card */}
-                <motion.div
-                  custom={index % 2 === 0}
-                  variants={cardVariants}
-                  initial="hidden"
-                  whileInView="visible"
-                  viewport={{ once: true, margin: "-60px" }}
-                  className={`w-full md:w-1/2 ${index % 2 === 0 ? "md:pr-14" : "md:pl-14"} ml-16 md:ml-0`}
-                >
-                  <motion.div
-                    whileHover={{ y: -4, boxShadow: "0 24px 48px rgba(0,0,0,0.1)" }}
-                    transition={{ duration: 0.25 }}
-                    className="bg-white/75 dark:bg-gray-800/75 backdrop-blur-md rounded-2xl shadow-md p-6 border border-white/30 dark:border-gray-700/50"
-                  >
-                    {/* Header */}
-                    <div className="flex flex-wrap items-start justify-between mb-4">
-                      <div>
-                        <h3 className="text-xl font-semibold text-gray-900 dark:text-white mb-1">
-                          {exp.title}
-                        </h3>
-                        <div className="flex items-center text-indigo-600 dark:text-indigo-400 font-medium mb-2">
-                          <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                          </svg>
-                          {exp.company}
-                        </div>
-                        <div className="flex flex-wrap gap-3 text-sm text-gray-500 dark:text-gray-400">
-                          <span className="flex items-center gap-1">
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                            {exp.location}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-                            </svg>
-                            {exp.period}
-                          </span>
-                          <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300">
-                            {exp.type}
-                          </span>
-                          {exp.current && (
-                            <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300">
-                              Current
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-
-                    <p className="text-gray-600 dark:text-gray-300 mb-4 text-sm leading-relaxed">
-                      {exp.description}
-                    </p>
-
-                    {/* Achievements */}
-                    <motion.div
-                      className="mb-4"
-                      variants={achievementVariants}
-                      initial="hidden"
-                      whileInView="visible"
-                      viewport={{ once: true }}
-                    >
-                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Key Achievements</h4>
-                      <ul className="space-y-1.5">
-                        {exp.achievements.map((achievement, idx) => (
-                          <motion.li
-                            key={idx}
-                            variants={achievementItem}
-                            className="flex items-start text-sm text-gray-600 dark:text-gray-300 gap-2"
-                          >
-                            <svg className="w-4 h-4 text-green-500 mt-0.5 shrink-0" fill="currentColor" viewBox="0 0 20 20">
-                              <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                            </svg>
-                            {achievement}
-                          </motion.li>
-                        ))}
-                      </ul>
-                    </motion.div>
-
-                    {/* Technologies */}
-                    <div>
-                      <h4 className="text-sm font-semibold text-gray-900 dark:text-white mb-2">Technologies</h4>
-                      <div className="flex flex-wrap gap-2">
-                        {exp.technologies.map((tech) => (
-                          <span key={tech} className="bg-indigo-50 dark:bg-indigo-900/30 text-indigo-700 dark:text-indigo-300 px-2.5 py-1 rounded-lg text-xs font-medium border border-indigo-100 dark:border-indigo-800/40">
-                            {tech}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-                  </motion.div>
-                </motion.div>
+        {experiences.map((exp, i) => {
+          const isOpen = open.has(exp.id);
+          const panelId = `exp-panel-${exp.id}`;
+          return (
+            <li key={exp.id} className="relative grid gap-6 pb-20 last:pb-0 md:grid-cols-4 md:gap-0">
+              {/* Meta column (desktop) */}
+              <div className="hidden pr-10 md:block">
+                <p className="micro-cap text-foreground">{exp.period}</p>
+                <p className="mt-2 micro-cap text-muted-foreground">{exp.location}</p>
+                <p className="mt-1 micro-cap text-muted-foreground">{exp.type}</p>
               </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Summary Stats */}
-        <AnimatedSection delay={0.1} className="mt-20">
-          <motion.div
-            whileInView={{ opacity: 1 }}
-            className="bg-linear-to-br from-blue-600 to-indigo-700 rounded-2xl shadow-xl p-8"
-          >
-            <h3 className="text-2xl font-bold text-white text-center mb-8">Career Highlights</h3>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
-              {stats.map(({ value, suffix, label }) => (
-                <div key={label} className="text-center">
-                  <div className="text-4xl font-bold text-white mb-1">
-                    <CountUp target={value} suffix={suffix} />
-                  </div>
-                  <div className="text-sm text-blue-100">{label}</div>
+              <div className="relative pl-10 md:col-span-3 md:pl-12">
+                {/* Square node */}
+                <motion.span
+                  aria-hidden
+                  initial={{ scale: 0 }}
+                  whileInView={{ scale: 1 }}
+                  viewport={{ once: true, margin: "-80px" }}
+                  transition={{ duration: 0.5, ease: EASE }}
+                  className={`absolute top-3 left-0 block size-[11px] border border-foreground ${
+                    exp.current ? "bg-foreground animate-pulse-square" : "bg-background"
+                  }`}
+                />
+
+                <div className="flex flex-wrap items-center gap-3 micro-cap text-muted-foreground">
+                  <span className="text-ink-mute">{String(i + 1).padStart(2, "0")}</span>
+                  {exp.current && <Badge variant="solid">Current</Badge>}
+                  <span className="md:hidden">{exp.period}</span>
                 </div>
-              ))}
-            </div>
-          </motion.div>
-        </AnimatedSection>
-      </div>
-    </section>
-  );
-};
 
-export default Experience;
+                <h3 className="mt-3 display-lg text-foreground">{exp.company}</h3>
+                <p className="mt-2 display-sm text-foreground">{exp.title}</p>
+                <p className="mt-2 micro-cap text-muted-foreground md:hidden">
+                  {exp.location} · {exp.type}
+                </p>
+
+                <p className="mt-6 max-w-3xl body-lg text-muted-foreground">{exp.description}</p>
+
+                <div className="mt-8 border-y border-border">
+                  <button
+                    type="button"
+                    onClick={() => toggle(exp.id)}
+                    aria-expanded={isOpen}
+                    aria-controls={panelId}
+                    className="flex min-h-11 w-full items-center justify-between gap-4 py-3 text-left micro-cap text-foreground transition-colors hover:text-muted-foreground"
+                  >
+                    <span>
+                      Key achievements <span className="text-ink-mute">({exp.achievements.length})</span>
+                    </span>
+                    <Plus
+                      aria-hidden
+                      className={`size-4 transition-transform duration-300 ${isOpen ? "rotate-45" : ""}`}
+                    />
+                  </button>
+                  <AnimatePresence initial={false}>
+                    {isOpen && (
+                      <motion.div
+                        id={panelId}
+                        key="panel"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: "auto", opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.45, ease: EASE }}
+                        className="overflow-hidden"
+                      >
+                        <ul className="pb-4">
+                          {exp.achievements.map((a, j) => (
+                            <li key={a} className="flex gap-5 border-t border-border py-3 text-sm text-foreground">
+                              <span className="micro-cap pt-0.5 text-ink-mute">{String(j + 1).padStart(2, "0")}</span>
+                              <span>{a}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+
+                <ul className="mt-6 flex flex-wrap gap-2" aria-label="Technologies">
+                  {exp.technologies.map((t) => (
+                    <li key={t}>
+                      <Badge variant="outline">{t}</Badge>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+
+      {/* Career highlights */}
+      <div className="mt-24 md:mt-32">
+        <h3 className="mb-6 micro-cap text-ink-mute">Career highlights</h3>
+        <dl className="hairline-grid grid-cols-2 md:grid-cols-4">
+          {stats.map(({ value, suffix, label }) => (
+            <div key={label} className="flex flex-col-reverse gap-4 p-6 md:p-8">
+              <dt className="micro-cap text-muted-foreground">{label}</dt>
+              <dd className="metric text-5xl text-foreground md:text-6xl">
+                <CountUp target={value} suffix={suffix} />
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </Section>
+  );
+}

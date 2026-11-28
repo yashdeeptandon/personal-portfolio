@@ -1,14 +1,8 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import {
-  CloudArrowUpIcon,
-  CheckCircleIcon,
-  ExclamationCircleIcon,
-  ArrowPathIcon,
-  ClockIcon,
-} from "@heroicons/react/24/outline";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AlertCircle, Check, CheckCircle2, Clock, Loader2, UploadCloud } from "lucide-react";
+import StatusMessage from "@/components/ui/StatusMessage";
 import Badge, { type BadgeVariant } from "@/components/ui/Badge";
 import { cn } from "@/lib/utils";
 
@@ -148,73 +142,77 @@ export default function HealthDataPage() {
   const activeStep = job ? getActiveStep(job.progress) : -1;
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-foreground">Health Data</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
+    <div className="space-y-10">
+      <header className="border-b border-border pb-8">
+        <p className="micro-cap text-muted-foreground">Admin / Data Pipeline</p>
+        <h1 className="mt-3 display-lg text-foreground">Health Data</h1>
+        <p className="mt-3 caption text-muted-foreground">
           Upload your Apple Health export ZIP to refresh the performance dashboard.
         </p>
-      </div>
+      </header>
 
       {/* Status card */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-            Current Data
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loadingStatus ? (
-            <div className="flex items-center gap-2 text-muted-foreground">
-              <ArrowPathIcon className="h-4 w-4 animate-spin" />
-              <span className="text-sm">Loading...</span>
-            </div>
-          ) : status?.hasData ? (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-              <StatusField label="Data from" value={status.dataFrom ?? "—"} />
-              <StatusField label="Data to" value={status.dataTo ?? "—"} />
-              <StatusField
-                label="Generated at"
-                value={status.generatedAt ? new Date(status.generatedAt).toLocaleString() : "—"}
-              />
-              <StatusField
-                label="DB updated"
-                value={status.dbUpdatedAt ? new Date(status.dbUpdatedAt).toLocaleString() : "—"}
-              />
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">No health data loaded yet.</p>
-          )}
-        </CardContent>
-      </Card>
+      <section className="border border-border">
+        <h2 className="border-b border-border px-5 py-4 micro-cap text-muted-foreground">
+          Current Data
+        </h2>
+        {loadingStatus ? (
+          <div className="p-5">
+            <StatusMessage kind="loading" title="Loading..." />
+          </div>
+        ) : status?.hasData ? (
+          <div className="grid grid-cols-2 gap-px bg-border md:grid-cols-4">
+            <StatusField label="Data from" value={status.dataFrom ?? "—"} />
+            <StatusField label="Data to" value={status.dataTo ?? "—"} />
+            <StatusField
+              label="Generated at"
+              value={status.generatedAt ? new Date(status.generatedAt).toLocaleString() : "—"}
+            />
+            <StatusField
+              label="DB updated"
+              value={status.dbUpdatedAt ? new Date(status.dbUpdatedAt).toLocaleString() : "—"}
+            />
+          </div>
+        ) : (
+          <p className="p-5 caption text-muted-foreground">No health data loaded yet.</p>
+        )}
+      </section>
 
       {/* Upload area */}
-      <Card className="overflow-hidden py-0">
-        <CardHeader className="border-b border-border py-4">
-          <CardTitle className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-            Upload New Export
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="py-5">
+      <section className="border border-border">
+        <h2 className="border-b border-border px-5 py-4 micro-cap text-muted-foreground">
+          Upload New Export
+        </h2>
+        <div className="p-5">
           <div
+            role="button"
+            tabIndex={isRunning ? -1 : 0}
+            aria-disabled={isRunning ? true : undefined}
+            aria-label="Upload Apple Health export"
             className={cn(
-              "cursor-pointer rounded-lg border-2 border-dashed p-10 text-center transition-colors",
+              "border border-dashed p-10 text-center transition-colors",
               dragging
-                ? "border-primary bg-primary/5"
+                ? "cursor-pointer border-solid border-foreground bg-surface-2"
                 : isRunning
-                ? "cursor-not-allowed border-border bg-muted"
-                : "border-border hover:border-primary/50 hover:bg-primary/5"
+                ? "cursor-not-allowed border-border bg-surface"
+                : "cursor-pointer border-border hover:border-foreground"
             )}
             onDragOver={isRunning ? undefined : onDragOver}
             onDragLeave={onDragLeave}
             onDrop={isRunning ? undefined : onDrop}
             onClick={() => !isRunning && fileInputRef.current?.click()}
+            onKeyDown={(e) => {
+              if (!isRunning && (e.key === "Enter" || e.key === " ")) {
+                e.preventDefault();
+                fileInputRef.current?.click();
+              }
+            }}
           >
-            <CloudArrowUpIcon className="mx-auto mb-3 h-12 w-12 text-muted-foreground" />
-            <p className="text-sm font-medium text-foreground">
+            <UploadCloud className="mx-auto mb-4 size-8 text-muted-foreground" aria-hidden />
+            <p className="display-sm text-foreground">
               {isRunning ? "Processing in progress..." : "Drop Apple Health export.zip here"}
             </p>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-2 micro-cap text-muted-foreground">
               {isRunning ? "Please wait" : "or click to select file"}
             </p>
             <input
@@ -229,73 +227,76 @@ export default function HealthDataPage() {
               }}
             />
           </div>
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="mt-3 micro-cap text-ink-mute">
             Export from iPhone: Health app → Profile → Export All Health Data → Share .zip
           </p>
-        </CardContent>
-      </Card>
+        </div>
+      </section>
 
       {/* Progress panel */}
       {job && (
-        <Card className="overflow-hidden py-0">
-          <CardHeader className="flex flex-row items-center justify-between border-b border-border py-4">
-            <CardTitle className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-              Pipeline Progress
-            </CardTitle>
+        <section className="border border-border" aria-live="polite">
+          <div className="flex items-center justify-between border-b border-border px-5 py-4">
+            <h2 className="micro-cap text-muted-foreground">Pipeline Progress</h2>
             <JobStatusBadge status={job.status} />
-          </CardHeader>
-          <CardContent className="space-y-4 py-5">
+          </div>
+          <div className="space-y-4 p-5">
             {/* Current step label */}
-            <p className="text-sm font-medium text-foreground">{job.step}</p>
+            <div className="flex items-baseline justify-between gap-4">
+              <p className="text-sm font-semibold text-foreground">{job.step}</p>
+              <p className="metric text-3xl text-foreground">{job.progress}%</p>
+            </div>
 
             {/* Progress bar */}
-            <div className="h-3 w-full overflow-hidden rounded-full bg-muted">
+            <div
+              role="progressbar"
+              aria-valuenow={job.progress}
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-label="Pipeline progress"
+              className="h-1 w-full overflow-hidden bg-border"
+            >
               <div
                 className={cn(
-                  "h-3 rounded-full transition-all duration-500",
-                  job.status === "error"
-                    ? "bg-destructive"
-                    : job.status === "complete" || job.status === "skipped"
-                    ? "bg-green-500"
-                    : "bg-primary"
+                  "h-1 bg-foreground transition-[width] duration-500",
+                  job.status === "error" && "opacity-40"
                 )}
                 style={{ width: `${job.progress}%` }}
               />
             </div>
-            <p className="text-right text-xs text-muted-foreground">{job.progress}%</p>
 
             {/* Step list */}
-            <ol className="mt-4 space-y-2">
+            <ol className="mt-6 divide-y divide-border border-y border-border">
               {PIPELINE_STEPS.map((step, i) => {
                 const isDone = job.progress >= step.to;
                 const isActive = i === activeStep && isRunning;
                 return (
-                  <li key={step.label} className="flex items-center gap-3">
+                  <li key={step.label} className="flex items-center gap-4 py-2.5">
                     <span
                       className={cn(
-                        "flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs font-bold",
+                        "flex size-6 shrink-0 items-center justify-center border micro-cap",
                         isDone
-                          ? "bg-green-500/10 text-green-600 dark:text-green-400"
+                          ? "border-foreground bg-foreground text-background"
                           : isActive
-                          ? "bg-primary/10 text-primary"
-                          : "bg-muted text-muted-foreground"
+                          ? "border-foreground text-foreground"
+                          : "border-border text-muted-foreground"
                       )}
                     >
-                      {isDone ? "✓" : i + 1}
+                      {isDone ? <Check className="size-3" aria-label="Done" /> : i + 1}
                     </span>
                     <span
                       className={cn(
                         "text-sm",
                         isDone
-                          ? "text-green-600 dark:text-green-400"
+                          ? "text-foreground"
                           : isActive
-                          ? "font-medium text-primary"
+                          ? "font-semibold text-foreground"
                           : "text-muted-foreground"
                       )}
                     >
                       {step.label}
                       {isActive && (
-                        <ArrowPathIcon className="ml-1 inline h-3 w-3 animate-spin" />
+                        <Loader2 className="ml-2 inline size-3 animate-spin" aria-hidden />
                       )}
                     </span>
                   </li>
@@ -305,21 +306,20 @@ export default function HealthDataPage() {
 
             {/* Error message */}
             {job.status === "error" && job.error && (
-              <div className="mt-3 rounded border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive">
-                <span className="font-medium">Error: </span>
+              <StatusMessage kind="error" className="mt-3">
                 {job.error}
-              </div>
+              </StatusMessage>
             )}
 
             {/* Skipped message */}
             {job.status === "skipped" && (
-              <div className="mt-3 rounded border border-amber-500/20 bg-amber-500/10 p-3 text-sm text-amber-600 dark:text-amber-400">
+              <StatusMessage kind="info" title="Skipped" className="mt-3 border-dashed border-foreground">
                 No new data found — the uploaded export has the same or older data than what is
                 already in the database.
-              </div>
+              </StatusMessage>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       )}
     </div>
   );
@@ -327,9 +327,9 @@ export default function HealthDataPage() {
 
 function StatusField({ label, value }: { label: string; value: string }) {
   return (
-    <div>
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-0.5 text-sm font-medium text-foreground">{value}</p>
+    <div className="bg-background p-5">
+      <p className="micro-cap text-muted-foreground">{label}</p>
+      <p className="mt-2 text-sm font-semibold text-foreground">{value}</p>
     </div>
   );
 }
@@ -342,27 +342,27 @@ function JobStatusBadge({ status }: { status: JobState["status"] }) {
     pending: {
       label: "Queued",
       variant: "neutral",
-      icon: <ClockIcon className="h-3.5 w-3.5" />,
+      icon: <Clock className="size-3" aria-hidden />,
     },
     processing: {
       label: "Running",
       variant: "info",
-      icon: <ArrowPathIcon className="h-3.5 w-3.5 animate-spin" />,
+      icon: <Loader2 className="size-3 animate-spin" aria-hidden />,
     },
     complete: {
       label: "Complete",
       variant: "success",
-      icon: <CheckCircleIcon className="h-3.5 w-3.5" />,
+      icon: <CheckCircle2 className="size-3" aria-hidden />,
     },
     skipped: {
       label: "Skipped",
       variant: "warning",
-      icon: <ClockIcon className="h-3.5 w-3.5" />,
+      icon: <Clock className="size-3" aria-hidden />,
     },
     error: {
       label: "Failed",
       variant: "destructive",
-      icon: <ExclamationCircleIcon className="h-3.5 w-3.5" />,
+      icon: <AlertCircle className="size-3" aria-hidden />,
     },
   };
   const { label, variant, icon } = map[status];

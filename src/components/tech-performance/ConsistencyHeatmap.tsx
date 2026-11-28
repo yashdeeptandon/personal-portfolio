@@ -4,51 +4,46 @@ import { useMemo, useState } from "react";
 import Heatmap from "@/components/ui/Heatmap";
 import SourceToggle from "./SourceToggle";
 import DataSourceBadge from "./DataSourceBadge";
-import { useTheme } from "@/components/ThemeProvider";
+import { heatColor } from "@/lib/chartTheme";
 import type { ConsistencySectionData } from "@/types/techPerformance";
 
 type Source = "combined" | "github" | "wakatime";
 
-// Each ramp is [empty, low, mid, high, max]. Dark values are the original
-// (and only) colors this heatmap shipped with; light values are new,
-// desaturated-but-legible equivalents on a white/near-white background —
-// same hue family per source, just re-tuned for the opposite background.
-const RAMPS = {
-  github: {
-    dark: ["#1f2937", "#3730a3", "#4338ca", "#4f46e5", "#6366f1"],
-    light: ["#e2e8f0", "#c7d2fe", "#a5b4fc", "#818cf8", "#6366f1"],
-  },
-  wakatime: {
-    dark: ["#1f2937", "#155e75", "#0e7490", "#0891b2", "#22d3ee"],
-    light: ["#e2e8f0", "#a5f3fc", "#67e8f9", "#22d3ee", "#0891b2"],
-  },
-  combined: {
-    dark: ["#1f2937", "#166534", "#15803d", "#16a34a", "#22c55e"],
-    light: ["#e2e8f0", "#bbf7d0", "#86efac", "#4ade80", "#16a34a"],
-  },
-} as const;
-
-function makeColorScale(ramp: readonly string[], thresholds: readonly number[]) {
-  return (value: number): string => {
-    if (value <= 0) return ramp[0];
-    for (let i = 0; i < thresholds.length; i++) {
-      if (value <= thresholds[i]) return ramp[i + 1];
-    }
-    return ramp[ramp.length - 1];
-  };
-}
-
+/**
+ * Sources share one grayscale HEAT ramp — they're distinguished by the
+ * toggle, label and value formatting, not by hue. Thresholds are the
+ * original per-source breakpoints: [unused, low, mid, high].
+ */
 const SOURCE_META: Record<
   Source,
-  { label: string; thresholds: number[]; legendSteps: number[] }
+  {
+    label: string;
+    thresholds: [number, number, number, number];
+    legendSteps: number[];
+    format: (v: number) => string;
+  }
 > = {
-  combined: { label: "Combined", thresholds: [25, 50, 75], legendSteps: [0, 20, 40, 70, 90] },
-  github: { label: "GitHub", thresholds: [2, 5, 9], legendSteps: [0, 1, 3, 6, 10] },
-  wakatime: { label: "WakaTime", thresholds: [59, 119, 239], legendSteps: [0, 30, 90, 180, 300] },
+  combined: {
+    label: "Combined",
+    thresholds: [0, 26, 51, 76],
+    legendSteps: [0, 20, 40, 70, 90],
+    format: (v) => `${v}/100 activity`,
+  },
+  github: {
+    label: "GitHub",
+    thresholds: [0, 3, 6, 10],
+    legendSteps: [0, 1, 3, 6, 10],
+    format: (v) => `${v} contribution${v === 1 ? "" : "s"}`,
+  },
+  wakatime: {
+    label: "WakaTime",
+    thresholds: [0, 60, 120, 240],
+    legendSteps: [0, 30, 90, 180, 300],
+    format: (v) => (v >= 60 ? `${(v / 60).toFixed(1)}h coding` : `${v}m coding`),
+  },
 };
 
 export default function ConsistencyHeatmap({ data }: { data: ConsistencySectionData }) {
-  const { theme } = useTheme();
   const [activeSource, setActiveSource] = useState<Source>("combined");
 
   const series = data[activeSource];
@@ -59,16 +54,14 @@ export default function ConsistencyHeatmap({ data }: { data: ConsistencySectionD
   const [year, setYear] = useState(() => years[0] ?? new Date().getFullYear());
 
   const meta = SOURCE_META[activeSource];
-  const colorScale = useMemo(
-    () => makeColorScale(RAMPS[activeSource][theme], meta.thresholds),
-    [activeSource, theme, meta.thresholds]
-  );
+  const colorScale = useMemo(() => (v: number) => heatColor(v, meta.thresholds), [meta.thresholds]);
   const activeDays = series.filter((d) => d.value > 0).length;
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div className="space-y-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <SourceToggle
+          ariaLabel="Data source"
           value={activeSource}
           onChange={setActiveSource}
           options={[
@@ -77,9 +70,10 @@ export default function ConsistencyHeatmap({ data }: { data: ConsistencySectionD
             { label: "WakaTime", value: "wakatime" },
           ]}
         />
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {years.length > 1 && (
             <SourceToggle
+              ariaLabel="Year"
               value={year}
               onChange={setYear}
               options={years.map((y) => ({ label: String(y), value: y }))}
@@ -95,6 +89,7 @@ export default function ConsistencyHeatmap({ data }: { data: ConsistencySectionD
         data={series}
         year={year}
         colorScale={colorScale}
+        formatValue={meta.format}
         legend={{ steps: meta.legendSteps }}
       />
     </div>

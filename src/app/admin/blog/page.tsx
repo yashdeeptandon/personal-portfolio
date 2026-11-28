@@ -5,14 +5,14 @@ import Link from "next/link";
 import {
   PlusIcon,
   PencilIcon,
-  TrashIcon,
   EyeIcon,
   HeartIcon,
   ClockIcon,
   MagnifyingGlassIcon,
   DocumentTextIcon,
 } from "@heroicons/react/24/outline";
-import { Card, CardContent } from "@/components/ui/card";
+import StatusMessage from "@/components/ui/StatusMessage";
+import { Trash2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Badge, { type BadgeVariant } from "@/components/ui/Badge";
@@ -154,38 +154,38 @@ export default function BlogManagement() {
 
   if (loading && blogs.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-primary" />
+      <div className="py-16">
+        <StatusMessage kind="loading" title="Loading posts" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-10">
       {/* Header */}
-      <div className="sm:flex sm:items-center sm:justify-between">
+      <div className="sm:flex sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold text-foreground">
+          <p className="micro-cap text-muted-foreground">Admin / Content</p>
+          <h1 className="mt-3 display-lg text-foreground">
             Blog Management
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-3 caption text-muted-foreground">
             Create, edit, and manage your blog posts
           </p>
         </div>
         <div className="mt-4 sm:mt-0">
-          <Button render={<Link href="/admin/blog/new" />}>
-            <PlusIcon className="h-4 w-4" />
+          <Button variant="solid" size="cta" render={<Link href="/admin/blog/new" />}>
+            <PlusIcon className="size-3.5" aria-hidden />
             New Blog Post
           </Button>
         </div>
       </div>
 
       {/* Filters */}
-      <Card>
-        <CardContent>
+      <div className="border-y border-border py-6">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-2">
-              <label htmlFor="search" className="text-sm font-medium text-foreground">
+              <label htmlFor="search" className="micro-cap text-muted-foreground">
                 Search
               </label>
               <div className="relative">
@@ -196,20 +196,20 @@ export default function BlogManagement() {
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   placeholder="Search blog posts..."
-                  className="pl-9"
+                  className="min-h-11 pl-9"
                 />
               </div>
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="status" className="text-sm font-medium text-foreground">
+              <label htmlFor="status" className="micro-cap text-muted-foreground">
                 Status
               </label>
               <Select
                 value={statusFilter}
                 onValueChange={(value) => setStatusFilter((value as string) ?? "all")}
               >
-                <SelectTrigger id="status" className="w-full">
+                <SelectTrigger id="status" className="min-h-11 w-full">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -223,8 +223,8 @@ export default function BlogManagement() {
 
             <div className="flex items-end">
               <Button
-                variant="outline"
-                className="w-full"
+                variant="hairline"
+                className="min-h-11 w-full button-cap"
                 onClick={() => {
                   setSearchTerm("");
                   setStatusFilter("all");
@@ -235,32 +235,31 @@ export default function BlogManagement() {
               </Button>
             </div>
           </div>
-        </CardContent>
-      </Card>
+      </div>
 
       {/* Error Message */}
       {error && (
-        <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4">
-          <p className="text-destructive">{error}</p>
+        <StatusMessage kind="error">
+          <p>{error}</p>
           <button
             onClick={fetchBlogs}
-            className="mt-2 text-destructive underline hover:text-destructive/80"
+            className="mt-2 micro-cap underline underline-offset-4"
           >
             Try again
           </button>
-        </div>
+        </StatusMessage>
       )}
 
       {/* Blog List */}
-      <Card className="overflow-hidden py-0">
+      <div className="border-y border-border">
         {blogs.length > 0 ? (
           <ul className="divide-y divide-border">
             {blogs.map((blog) => (
-              <li key={blog._id} className="px-4 py-4 sm:px-6">
-                <div className="flex items-center justify-between gap-4">
+              <li key={blog._id} className="py-6">
+                <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-3">
-                      <h3 className="truncate text-lg font-medium text-foreground">
+                      <h3 className="truncate display-sm text-foreground">
                         {blog.title}
                       </h3>
                       <Badge variant={STATUS_BADGE[blog.status] ?? "neutral"}>
@@ -270,17 +269,17 @@ export default function BlogManagement() {
                     <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
                       {blog.excerpt}
                     </p>
-                    <div className="mt-2 flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                    <div className="mt-3 flex flex-wrap items-center gap-4 micro-cap text-muted-foreground">
                       <span className="flex items-center gap-1">
-                        <EyeIcon className="h-4 w-4" />
+                        <EyeIcon className="size-3.5" aria-hidden />
                         {blog.views} views
                       </span>
                       <span className="flex items-center gap-1">
-                        <HeartIcon className="h-4 w-4" />
+                        <HeartIcon className="size-3.5" aria-hidden />
                         {blog.likes} likes
                       </span>
                       <span className="flex items-center gap-1">
-                        <ClockIcon className="h-4 w-4" />
+                        <ClockIcon className="size-3.5" aria-hidden />
                         {blog.readTime} min read
                       </span>
                       <span>
@@ -291,7 +290,7 @@ export default function BlogManagement() {
                     </div>
                     <div className="mt-2 flex flex-wrap gap-1">
                       {blog.tags.map((tag) => (
-                        <Badge key={tag} variant="info">
+                        <Badge key={tag} variant="outline">
                           {tag}
                         </Badge>
                       ))}
@@ -314,22 +313,28 @@ export default function BlogManagement() {
                       </SelectContent>
                     </Select>
                     <Button
-                      variant="outline"
-                      size="icon-sm"
+                      variant="hairline"
+                      size="sm"
                       render={<Link href={`/admin/blog/${blog._id}`} />}
+                      aria-label={`Edit ${blog.title}`}
                     >
-                      <PencilIcon className="h-4 w-4" />
+                      <PencilIcon className="size-3.5" aria-hidden />
+                      Edit
                     </Button>
                     <Button
                       variant="destructive"
-                      size="icon-sm"
+                      size="sm"
                       onClick={() => handleDelete(blog._id, blog.title)}
                       disabled={deleteLoading === blog._id}
+                      aria-label={`Delete ${blog.title}`}
                     >
                       {deleteLoading === blog._id ? (
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-destructive border-t-transparent" />
+                        <span className="micro-cap">Deleting…</span>
                       ) : (
-                        <TrashIcon className="h-4 w-4" />
+                        <>
+                          <Trash2 className="size-3.5" aria-hidden />
+                          Delete
+                        </>
                       )}
                     </Button>
                   </div>
@@ -338,28 +343,28 @@ export default function BlogManagement() {
             ))}
           </ul>
         ) : (
-          <div className="py-12 text-center">
-            <DocumentTextIcon className="mx-auto h-12 w-12 text-muted-foreground" />
-            <h3 className="mt-2 text-sm font-medium text-foreground">
+          <div className="py-16 text-center">
+            <DocumentTextIcon className="mx-auto size-8 text-muted-foreground" aria-hidden />
+            <h3 className="mt-4 display-sm text-foreground">
               No blog posts
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
               Get started by creating a new blog post.
             </p>
             <div className="mt-6">
-              <Button render={<Link href="/admin/blog/new" />}>
-                <PlusIcon className="h-4 w-4" />
+              <Button variant="cta" size="cta" render={<Link href="/admin/blog/new" />}>
+                <PlusIcon className="size-3.5" aria-hidden />
                 New Blog Post
               </Button>
             </div>
           </div>
         )}
-      </Card>
+      </div>
 
       {/* Pagination */}
       {pagination && pagination.totalPages > 1 && (
         <div className="flex items-center justify-between border-t border-border pt-4">
-          <p className="text-sm text-muted-foreground">
+          <p className="micro-cap text-muted-foreground">
             Showing{" "}
             <span className="font-medium text-foreground">
               {(currentPage - 1) * pagination.limit + 1}
@@ -372,7 +377,7 @@ export default function BlogManagement() {
           </p>
           <div className="flex gap-2">
             <Button
-              variant="outline"
+              variant="hairline"
               size="sm"
               onClick={() => setCurrentPage(currentPage - 1)}
               disabled={!pagination.hasPrevPage}
@@ -380,7 +385,7 @@ export default function BlogManagement() {
               Previous
             </Button>
             <Button
-              variant="outline"
+              variant="hairline"
               size="sm"
               onClick={() => setCurrentPage(currentPage + 1)}
               disabled={!pagination.hasNextPage}

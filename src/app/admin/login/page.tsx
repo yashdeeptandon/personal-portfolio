@@ -6,9 +6,11 @@ import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence } from "framer-motion";
-import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, Loader2 } from "lucide-react";
+import StatusMessage from "@/components/ui/StatusMessage";
+import { buttonVariants } from "@/components/ui/button";
 
-const cubicEase: [number, number, number, number] = [0.25, 0.1, 0.25, 1];
+const cubicEase: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 const containerVariants = {
   hidden: {},
@@ -16,7 +18,7 @@ const containerVariants = {
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 24 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: cubicEase } },
 };
 
@@ -82,18 +84,11 @@ function LoginForm() {
     }
   };
 
-  return (
-    <div className="relative flex min-h-screen items-center justify-center overflow-hidden bg-background px-4 py-16">
-      {/* Signature dot-grid, same as the homepage hero */}
-      <div
-        className="absolute inset-0 z-0 opacity-[0.03] dark:opacity-[0.06]"
-        style={{
-          backgroundImage:
-            "linear-gradient(#6366f1 1px, transparent 1px), linear-gradient(90deg, #6366f1 1px, transparent 1px)",
-          backgroundSize: "60px 60px",
-        }}
-      />
+  const inputClass =
+    "min-h-11 w-full border border-border bg-transparent px-4 py-3 text-base text-foreground transition-colors duration-200 placeholder:text-ink-mute hover:border-muted-foreground focus-visible:border-foreground focus-visible:outline-none";
 
+  return (
+    <div className="relative flex min-h-screen items-center justify-center bg-background px-4 py-16 text-foreground">
       <motion.div
         className="relative z-10 w-full max-w-sm"
         variants={containerVariants}
@@ -102,56 +97,40 @@ function LoginForm() {
       >
         {/* Identity */}
         <motion.div variants={itemVariants} className="flex flex-col items-center text-center">
-          <motion.div
-            animate={{ y: [0, -8, 0] }}
-            transition={{ duration: 4, repeat: Infinity, ease: "easeInOut" }}
-            className="relative"
-          >
-            <div className="absolute inset-0 rounded-full bg-linear-to-br from-blue-400 via-indigo-500 to-purple-600 opacity-30 blur-md" />
-            <div className="h-20 w-20 rounded-full bg-linear-to-br from-blue-400 via-indigo-500 to-purple-600 p-0.5">
-              <div className="h-full w-full overflow-hidden rounded-full bg-muted">
-                <Image
-                  src="/avatar.jpg"
-                  alt="Yashdeep Tandon"
-                  width={80}
-                  height={80}
-                  className="h-full w-full object-cover"
-                  priority
-                />
-              </div>
-            </div>
-            <motion.div
-              animate={{ rotate: 360 }}
-              transition={{ duration: 9, repeat: Infinity, ease: "linear" }}
-              className="absolute inset-0"
-            >
-              <div className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-indigo-500 shadow-lg shadow-indigo-500/50" />
-            </motion.div>
-          </motion.div>
+          <div className="size-16 overflow-hidden border border-border">
+            <Image
+              src="/avatar.jpg"
+              alt="Yashdeep Tandon"
+              width={64}
+              height={64}
+              className="h-full w-full object-cover grayscale"
+              priority
+            />
+          </div>
 
-          <h1 className="mt-5 font-display text-2xl font-bold text-transparent">
-            <span className="bg-linear-to-r from-blue-600 to-indigo-500 bg-clip-text dark:from-blue-400 dark:to-indigo-400">
-              Yashdeep Tandon
-            </span>
-          </h1>
+          <p className="mt-6 micro-cap text-muted-foreground">Yashdeep Tandon</p>
 
-          <div className="mt-1 h-5 text-sm text-muted-foreground">
+          <h1 className="mt-2 display-lg text-foreground">Access</h1>
+
+          <div className="mt-2 h-6 overflow-hidden micro-cap text-muted-foreground" aria-live="off">
             <AnimatePresence mode="wait">
               <motion.span
                 key={currentRole}
                 initial={{ y: 10, opacity: 0 }}
                 animate={{ y: 0, opacity: 1 }}
                 exit={{ y: -10, opacity: 0 }}
-                transition={{ duration: 0.35, ease: "easeInOut" }}
-                className="inline-block font-medium text-indigo-500 dark:text-indigo-400"
+                transition={{ duration: 0.3, ease: cubicEase }}
+                className="inline-block"
               >
                 {roles[currentRole]}
               </motion.span>
             </AnimatePresence>
           </div>
 
-          <p className="mt-4 text-xs tracking-widest text-muted-foreground/70 uppercase">
+          <p className="mt-4 flex items-center gap-3 micro-cap text-ink-mute">
+            <span aria-hidden className="h-px w-6 bg-border-strong" />
             Private workshop · admin only
+            <span aria-hidden className="h-px w-6 bg-border-strong" />
           </p>
         </motion.div>
 
@@ -159,26 +138,12 @@ function LoginForm() {
         <motion.form
           variants={itemVariants}
           onSubmit={handleSubmit}
-          className="mt-10 space-y-6"
+          className="mt-12 space-y-6"
         >
-          <AnimatePresence>
-            {error && (
-              <motion.p
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: "auto" }}
-                exit={{ opacity: 0, height: 0 }}
-                className="text-center text-sm text-destructive"
-              >
-                {error}
-              </motion.p>
-            )}
-          </AnimatePresence>
+          {error && <StatusMessage kind="error">{error}</StatusMessage>}
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="email"
-              className="text-xs tracking-wide text-muted-foreground uppercase"
-            >
+          <div className="space-y-2">
+            <label htmlFor="email" className="block micro-cap text-muted-foreground">
               Email
             </label>
             <input
@@ -190,15 +155,12 @@ function LoginForm() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full border-0 border-b border-border bg-transparent px-0 py-2 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-indigo-500 focus:ring-0 focus:outline-none"
+              className={inputClass}
             />
           </div>
 
-          <div className="space-y-1.5">
-            <label
-              htmlFor="password"
-              className="text-xs tracking-wide text-muted-foreground uppercase"
-            >
+          <div className="space-y-2">
+            <label htmlFor="password" className="block micro-cap text-muted-foreground">
               Password
             </label>
             <div className="relative">
@@ -211,40 +173,48 @@ function LoginForm() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full border-0 border-b border-border bg-transparent px-0 py-2 pr-8 text-sm text-foreground placeholder:text-muted-foreground/50 focus:border-indigo-500 focus:ring-0 focus:outline-none"
+                className={`${inputClass} pr-12`}
               />
               <button
                 type="button"
-                tabIndex={-1}
-                className="absolute inset-y-0 right-0 flex items-center text-muted-foreground hover:text-foreground"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                aria-pressed={showPassword}
+                className="absolute inset-y-0 right-0 flex w-11 items-center justify-center text-muted-foreground transition-colors hover:text-foreground"
                 onClick={() => setShowPassword(!showPassword)}
               >
                 {showPassword ? (
-                  <EyeSlashIcon className="h-4 w-4" />
+                  <EyeOff className="size-4" aria-hidden />
                 ) : (
-                  <EyeIcon className="h-4 w-4" />
+                  <Eye className="size-4" aria-hidden />
                 )}
               </button>
             </div>
           </div>
 
-          <motion.button
+          <button
             type="submit"
             disabled={isLoading}
-            whileHover={{ scale: isLoading ? 1 : 1.02, boxShadow: "0 8px 30px rgba(99,102,241,0.35)" }}
-            whileTap={{ scale: isLoading ? 1 : 0.98 }}
-            className="w-full rounded-lg bg-linear-to-r from-blue-600 to-indigo-600 py-3 text-sm font-semibold text-white shadow-lg transition-opacity disabled:opacity-60"
+            aria-busy={isLoading}
+            className={buttonVariants({ variant: "solid", size: "cta", className: "w-full" })}
           >
+            {isLoading ? (
+              <Loader2 className="animate-spin" aria-hidden />
+            ) : null}
             {isLoading ? "Signing in…" : "Sign in"}
-          </motion.button>
+            {!isLoading && <ArrowRight aria-hidden />}
+          </button>
         </motion.form>
 
-        <motion.div variants={itemVariants} className="mt-8 text-center">
+        <motion.div variants={itemVariants} className="mt-10 text-center">
           <Link
             href="/"
-            className="text-xs text-muted-foreground transition-colors hover:text-indigo-500"
+            className="group inline-flex min-h-11 items-center gap-2 micro-cap text-muted-foreground transition-colors hover:text-foreground"
           >
-            ← back to the portfolio
+            <ArrowLeft
+              className="size-3.5 transition-transform duration-300 group-hover:-translate-x-1"
+              aria-hidden
+            />
+            Back to the portfolio
           </Link>
         </motion.div>
       </motion.div>
@@ -257,7 +227,10 @@ export default function AdminLogin() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-background">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-border border-t-indigo-500" />
+          <span className="inline-flex items-center gap-3 micro-cap text-muted-foreground" role="status">
+            <span aria-hidden className="block size-2.5 bg-foreground animate-blink" />
+            Loading
+          </span>
         </div>
       }
     >

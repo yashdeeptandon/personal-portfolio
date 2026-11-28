@@ -1,8 +1,10 @@
+import { fetchWithTimeout } from "@/lib/tech-performance/fetchWithTimeout";
 import { isWakaTimeConfigured, getWakaTimeConfig, WAKATIME_CONFIG } from "./config";
 import {
   fetchWakaTimeSummaries,
   fetchWakaTimeStats,
   fetchWakaTimeAllTime,
+  fetchWakaTimeGoals,
 } from "./api";
 import type { WakaTimeSummaryDay, WakaTimeNamedTotal } from "./types";
 import type {
@@ -53,6 +55,84 @@ function computeStreaks(days: WakaTimeSummaryDay[]): {
   return { current, longest };
 }
 
+/**
+ * WakaTime's "dependencies" include local/internal module names (e.g.
+ * `helpers`, company project modules) alongside real packages. Only keep
+ * names that look like public packages:
+ *  - npm names are lowercase → drop anything with uppercase
+ *  - drop names equal to (or prefixed by) a tracked WakaTime project
+ *  - drop generic local-module names and anything in
+ *    WAKATIME_DEPENDENCY_EXCLUDE (comma-separated)
+ */
+const GENERIC_LOCAL_NAMES = new Set([
+  "helpers", "helper", "utils", "util", "lib", "common", "shared", "config",
+  "constants", "types", "services", "components", "hooks", "api", "store",
+  "models", "routes", "middleware", "styles", "assets", "src", "app",
+]);
+
+function filterPublicDependencies(
+  deps: WakaTimeNamedTotal[],
+  projects: WakaTimeNamedTotal[]
+): WakaTimeNamedTotal[] {
+  const exclude = new Set(
+    (process.env.WAKATIME_DEPENDENCY_EXCLUDE ?? "")
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean)
+  );
+  const projectNames = projects.map((p) => p.name.toLowerCase());
+  return deps.filter((d) => {
+    const name = d.name.trim();
+    const lower = name.toLowerCase();
+    if (!name || name !== lower) return false;
+    if (GENERIC_LOCAL_NAMES.has(lower) || exclude.has(lower)) return false;
+    if (name.startsWith(".") || name.includes("/") && !name.startsWith("@")) return false;
+    if (projectNames.some((p) => p === lower || lower.startsWith(`${p}-`) || p.startsWith(lower))) return false;
+    return true;
+  });
+}
+
+const NPM_MIN_WEEKLY_DOWNLOADS = 10_000;
+
+/**
+ * Keep only names that are real, widely used npm packages. Internal modules
+ * that WakaTime reports (company libs, local folders) either don't exist on
+ * npm or have negligible downloads. Fails closed: if npm can't be reached,
+ * no libraries are published rather than risking private names.
+ */
+async function keepPopularNpmPackages(names: string[]): Promise<Set<string>> {
+  const keep = new Set<string>();
+  if (!names.length) return keep;
+  const unscoped = names.filter((n) => !n.startsWith("@"));
+  const scoped = names.filter((n) => n.startsWith("@"));
+  const base = "https://api.npmjs.org/downloads/point/last-week/";
+  try {
+    if (unscoped.length) {
+      const res = await fetchWithTimeout(base + unscoped.map(encodeURIComponent).join(","), {}, 10_000);
+      if (res.ok) {
+        const json = (await res.json()) as Record<string, { downloads?: number } | null>;
+        // A single-name bulk request returns the point object directly.
+        const entries =
+          unscoped.length === 1 ? { [unscoped[0]]: json as { downloads?: number } } : json;
+        for (const [name, v] of Object.entries(entries)) {
+          if ((v?.downloads ?? 0) >= NPM_MIN_WEEKLY_DOWNLOADS) keep.add(name);
+        }
+      }
+    }
+    await Promise.all(
+      scoped.map(async (name) => {
+        const res = await fetchWithTimeout(base + name.replace("/", "%2F"), {}, 10_000).catch(() => null);
+        if (!res?.ok) return;
+        const v = (await res.json()) as { downloads?: number };
+        if ((v.downloads ?? 0) >= NPM_MIN_WEEKLY_DOWNLOADS) keep.add(name);
+      })
+    );
+  } catch {
+    return new Set();
+  }
+  return keep;
+}
+
 function toBreakdownEntries(totals: WakaTimeNamedTotal[]) {
   return totals.map((t) => ({
     name: t.name,
@@ -92,11 +172,48 @@ async function fetchSnapshot(): Promise<ProviderSnapshotResult> {
     const windowStart = new Date(today);
     windowStart.setDate(windowStart.getDate() - WAKATIME_CONFIG.ACTIVITY_WINDOW_DAYS);
 
-    const [summaries, breakdown, allTime] = await Promise.all([
+    const [summaries, breakdown, allTime, goalsRes] = await Promise.all([
       fetchWakaTimeSummaries(apiKey, toDateString(windowStart), toDateString(today)),
       fetchWakaTimeStats(apiKey, "last_30_days"),
       fetchWakaTimeAllTime(apiKey),
+      // Goals are optional — a failure here must not sink the whole sync.
+      fetchWakaTimeGoals(apiKey).catch(() => null),
     ]);
+
+    const b = breakdown.data;
+    const candidateDeps = filterPublicDependencies(b.dependencies ?? [], b.projects).slice(0, 60);
+    const popular = await keepPopularNpmPackages(candidateDeps.map((d) => d.name));
+    const publicDeps = candidateDeps.filter((d) => popular.has(d.name)).slice(0, 30);
+    const aiSnapshot = {
+      range: "last_30_days" as const,
+      sessions: b.ai_sessions ?? 0,
+      promptEvents: b.ai_prompt_events_total ?? 0,
+      aiLineChanges: b.ai_line_changes_total ?? 0,
+      aiAdditions: b.ai_additions ?? 0,
+      aiDeletions: b.ai_deletions ?? 0,
+      humanAdditions: b.human_additions ?? 0,
+      humanDeletions: b.human_deletions ?? 0,
+      // Lines per model only — WakaTime's cost fields are intentionally dropped.
+      models: Object.entries(b.ai_model_line_changes ?? {})
+        .map(([name, lines]) => ({ name, lines }))
+        .filter((m) => m.lines > 0)
+        .sort((x, y) => y.lines - x.lines),
+    };
+
+    const goals = (goalsRes?.data ?? [])
+      .filter((g) => g.is_enabled !== false)
+      .map((g) => ({
+        id: g.id,
+        title: g.title,
+        status: g.status,
+        targetSeconds: g.seconds,
+        periods: (g.chart_data ?? []).slice(-8).map((c) => ({
+          label: c.range.text ?? c.range.date ?? c.range.start ?? "",
+          actualSeconds: c.actual_seconds,
+          goalSeconds: c.goal_seconds,
+          status: c.range_status,
+        })),
+      }));
 
     const days = summaries.data;
     const { current, longest } = computeStreaks(days);
@@ -161,8 +278,11 @@ async function fetchSnapshot(): Promise<ProviderSnapshotResult> {
             editors: toBreakdownEntries(breakdown.data.editors),
             projects: toBreakdownEntries(breakdown.data.projects),
             categories: toBreakdownEntries(breakdown.data.categories),
+            dependencies: toBreakdownEntries(publicDeps),
           },
         },
+        { type: "wakatime:ai", data: aiSnapshot },
+        ...(goalsRes ? [{ type: "wakatime:goals", data: { goals } }] : []),
       ],
       events: toActivityEvents(days),
     };

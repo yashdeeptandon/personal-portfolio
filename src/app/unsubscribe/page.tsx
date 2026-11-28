@@ -3,6 +3,11 @@
 import { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { ArrowLeft, RotateCcw } from "lucide-react";
+import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
+import StatusMessage from "@/components/ui/StatusMessage";
+import { buttonVariants } from "@/components/ui/button";
 
 function UnsubscribeContent() {
   const searchParams = useSearchParams();
@@ -51,135 +56,92 @@ function UnsubscribeContent() {
     unsubscribe();
   }, [searchParams]);
 
+  const view = {
+    loading: {
+      kind: "loading" as const,
+      title: "Processing...",
+      text: "Please wait while we unsubscribe you from our newsletter.",
+    },
+    success: {
+      kind: "success" as const,
+      title: "Successfully Unsubscribed",
+      text: message || "You have been successfully unsubscribed from our newsletter.",
+    },
+    already: {
+      kind: "info" as const,
+      title: "Already Unsubscribed",
+      text: message || "You are already unsubscribed from our newsletter.",
+    },
+    error: {
+      kind: "error" as const,
+      title: "Unsubscribe Failed",
+      text: message || "We couldn't process your unsubscribe request. Please try again.",
+    },
+  }[status];
+
   return (
-    <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-transparent">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white dark:bg-gray-800 py-8 px-4 shadow-sm sm:rounded-lg sm:px-10">
-          <div className="text-center">
-            {status === "loading" && (
-              <>
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                  Processing...
-                </h2>
-                <p className="text-gray-600 dark:text-gray-300">
-                  Please wait while we unsubscribe you from our newsletter.
-                </p>
-              </>
-            )}
+    <UnsubscribeShell eyebrow="Unsubscribe" title={view.title}>
+      <StatusMessage kind={view.kind}>{view.text}</StatusMessage>
 
-            {status === "success" && (
-              <>
-                <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100 dark:bg-green-900/20 mb-4">
-                  <svg
-                    className="h-6 w-6 text-green-600 dark:text-green-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                </div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                  Successfully Unsubscribed
-                </h2>
-                <p className="text-gray-600 dark:text-gray-300 mb-6">
-                  {message || "You have been successfully unsubscribed from our newsletter."}
-                </p>
-              </>
-            )}
+      {/* Action Buttons */}
+      <div className="mt-10 flex flex-col gap-3 sm:flex-row">
+        <Link href="/" className={buttonVariants({ variant: "cta", size: "cta" })}>
+          <ArrowLeft aria-hidden />
+          Return to Homepage
+        </Link>
 
-            {status === "already" && (
-              <>
-                <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 dark:bg-blue-900/20 mb-4">
-                  <svg
-                    className="h-6 w-6 text-blue-600 dark:text-blue-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                    />
-                  </svg>
-                </div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                  Already Unsubscribed
-                </h2>
-                <p className="text-gray-600 dark:text-gray-300 mb-6">
-                  {message || "You are already unsubscribed from our newsletter."}
-                </p>
-              </>
-            )}
+        {status === "error" && (
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className={buttonVariants({ variant: "solid", size: "cta" })}
+          >
+            <RotateCcw aria-hidden />
+            Try Again
+          </button>
+        )}
+      </div>
 
-            {status === "error" && (
-              <>
-                <div className="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-red-100 dark:bg-red-900/20 mb-4">
-                  <svg
-                    className="h-6 w-6 text-red-600 dark:text-red-400"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth="2"
-                      d="M6 18L18 6M6 6l12 12"
-                    />
-                  </svg>
-                </div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                  Unsubscribe Failed
-                </h2>
-                <p className="text-gray-600 dark:text-gray-300 mb-6">
-                  {message || "We couldn't process your unsubscribe request. Please try again."}
-                </p>
-              </>
-            )}
+      {/* Contact Support */}
+      <p className="mt-12 border-t border-border pt-6 caption text-muted-foreground">
+        Having trouble? Contact me at{" "}
+        <a
+          href="mailto:yashdeeptandon007@gmail.com"
+          className="text-foreground underline underline-offset-4"
+        >
+          yashdeeptandon007@gmail.com
+        </a>
+      </p>
+    </UnsubscribeShell>
+  );
+}
 
-            {/* Action Buttons */}
-            <div className="space-y-3">
-              <Link
-                href="/"
-                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-xs text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-              >
-                Return to Homepage
-              </Link>
-
-              {status === "error" && (
-                <button
-                  onClick={() => window.location.reload()}
-                  className="w-full flex justify-center py-2 px-4 border border-gray-300 dark:border-gray-600 rounded-md shadow-xs text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 focus:outline-hidden focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors"
-                >
-                  Try Again
-                </button>
-              )}
-            </div>
-
-            {/* Contact Support */}
-            <div className="mt-6 pt-6 border-t border-gray-200 dark:border-gray-700">
-              <p className="text-xs text-gray-500 dark:text-gray-400">
-                Having trouble? Contact me at{" "}
-                <a
-                  href="mailto:yashdeeptandon007@gmail.com"
-                  className="text-blue-600 dark:text-blue-400 hover:underline"
-                >
-                  yashdeeptandon007@gmail.com
-                </a>
-              </p>
-            </div>
+function UnsubscribeShell({
+  eyebrow,
+  title,
+  children,
+}: {
+  eyebrow: string;
+  title: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <Navigation variant="page" />
+      <main id="main" className="flex flex-1 items-center">
+        <div className="container-x pt-32 pb-20 md:pt-40">
+          <div className="max-w-2xl">
+            <p className="mb-6 flex items-center gap-4 micro-cap text-muted-foreground">
+              <span className="text-foreground">Newsletter</span>
+              <span aria-hidden className="h-px w-10 bg-foreground" />
+              <span>{eyebrow}</span>
+            </p>
+            <h1 className="mb-10 display-lg text-foreground">{title}</h1>
+            {children}
           </div>
         </div>
-      </div>
+      </main>
+      <Footer />
     </div>
   );
 }
@@ -188,18 +150,9 @@ export default function UnsubscribePage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex flex-col justify-center py-12 sm:px-6 lg:px-8 bg-transparent">
-          <div className="sm:mx-auto sm:w-full sm:max-w-md">
-            <div className="bg-white dark:bg-gray-800 py-8 px-4 shadow-sm sm:rounded-lg sm:px-10">
-              <div className="text-center">
-                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                <h2 className="text-2xl font-bold text-gray-900 dark:text-white mb-4">
-                  Loading...
-                </h2>
-              </div>
-            </div>
-          </div>
-        </div>
+        <UnsubscribeShell eyebrow="Unsubscribe" title="Loading...">
+          <StatusMessage kind="loading" />
+        </UnsubscribeShell>
       }
     >
       <UnsubscribeContent />

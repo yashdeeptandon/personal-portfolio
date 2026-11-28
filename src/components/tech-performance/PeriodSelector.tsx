@@ -1,5 +1,6 @@
 "use client";
 
+import { Segmented } from "@/components/ui/chart-kit";
 import type { TechPeriod } from "@/lib/tech-performance/period";
 
 const PERIODS: { label: string; value: TechPeriod }[] = [
@@ -18,22 +19,8 @@ export default function PeriodSelector({
   onChange: (period: TechPeriod) => void;
 }) {
   return (
-    <div className="flex items-center gap-1 flex-wrap" role="radiogroup" aria-label="Time period">
-      {PERIODS.map((p) => (
-        <button
-          key={p.value}
-          role="radio"
-          aria-checked={value === p.value}
-          onClick={() => onChange(p.value)}
-          className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
-            value === p.value
-              ? "bg-indigo-500 text-white"
-              : "bg-foreground/5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground"
-          }`}
-        >
-          {p.label}
-        </button>
-      ))}
+    <div className="max-w-full overflow-x-auto">
+      <Segmented ariaLabel="Time period" options={PERIODS} value={value} onChange={onChange} />
     </div>
   );
 }

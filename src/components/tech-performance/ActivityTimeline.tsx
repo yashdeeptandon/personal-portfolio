@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import ChartCard from "@/components/ui/ChartCard";
+import StatusMessage from "@/components/ui/StatusMessage";
+import { ChartEmpty } from "@/components/ui/chart-kit";
+import { SkeletonCard } from "@/components/ui/Skeleton";
 import TimelineEventRow from "./TimelineEventRow";
 import type { TimelineEvent } from "@/types/techPerformance";
 
@@ -57,35 +60,43 @@ export default function ActivityTimeline() {
   };
 
   return (
-    <ChartCard title="Developer Activity Timeline" subtitle="Commits, PRs, coding sessions, and milestones — most recent first" fullWidth>
+    <ChartCard
+      index="01"
+      title="Developer Activity Timeline"
+      subtitle="Commits, PRs, coding sessions, and milestones — most recent first"
+      fullWidth
+      expandable={false}
+    >
       {isLoading && (
-        <div className="space-y-2">
+        <div className="space-y-px" role="status" aria-label="Loading timeline">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-10 rounded-md bg-foreground/5 animate-pulse" />
+            <SkeletonCard key={i} className="h-12" />
           ))}
         </div>
       )}
 
       {!isLoading && error && (
-        <p className="text-sm text-red-600 dark:text-red-400 text-center py-6">{error}</p>
+        <StatusMessage kind="error" title="Timeline unavailable">{error}</StatusMessage>
       )}
 
       {!isLoading && !error && events.length === 0 && (
-        <p className="text-sm text-muted-foreground text-center py-6">No activity recorded yet.</p>
+        <ChartEmpty height={160} label="No activity recorded yet" />
       )}
 
       {!isLoading && !error && events.length > 0 && (
         <>
-          <div>
+          <ol className="border-t border-border">
             {events.map((event, i) => (
               <TimelineEventRow key={`${event.provider}-${event.type}-${event.timestamp}-${i}`} event={event} />
             ))}
-          </div>
+          </ol>
           {hasMore && (
             <button
+              type="button"
               onClick={loadMore}
               disabled={isLoadingMore}
-              className="w-full mt-3 py-2 rounded-md text-xs font-medium text-muted-foreground bg-foreground/5 hover:bg-foreground/10 hover:text-foreground transition-colors disabled:opacity-50"
+              aria-busy={isLoadingMore}
+              className="micro-cap mt-4 w-full border border-border py-3 text-muted-foreground transition-colors hover:border-foreground hover:text-foreground disabled:opacity-50"
             >
               {isLoadingMore ? "Loading…" : "Load more"}
             </button>

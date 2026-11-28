@@ -1,10 +1,13 @@
 "use client";
 
 import { useState, useMemo, useCallback } from "react";
-import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
+import { LayoutGrid, Footprints, Heart, TrendingUp, Route, Activity } from "lucide-react";
 import { useHealthData } from "@/hooks/useHealthData";
-import ThemeToggle from "@/components/ui/ThemeToggle";
+import Navigation from "@/components/Navigation";
+import Footer from "@/components/Footer";
+import StatusMessage, { LiveDot } from "@/components/ui/StatusMessage";
+import { TabBar, TabPanel, PageHeader, type TabDef } from "./TabBar";
 import {
   DEFAULT_FILTERS,
   computeDateRange,
@@ -57,27 +60,23 @@ import ECGTab from "./ECGTab";
 const TABS = ["Overview", "Activity", "Heart", "Performance", "Running", "ECG"] as const;
 export type Tab = typeof TABS[number];
 
-// ---------------------------------------------------------------------------
-// Skeleton
-// ---------------------------------------------------------------------------
-
-const TAB_ICONS: Record<Tab, string> = {
-  Overview: "◉",
-  Activity: "🏃",
-  Heart: "♡",
-  Performance: "📈",
-  Running: "🏃",
-  ECG: "〰",
-};
+const TAB_ICONS = {
+  Overview: LayoutGrid,
+  Activity: Footprints,
+  Heart: Heart,
+  Performance: TrendingUp,
+  Running: Route,
+  ECG: Activity,
+} as const;
 
 const itemVariants = {
   hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
 };
 
 const tabContent = {
   hidden: { opacity: 0, y: 8 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.25, 0.1, 0.25, 1] as [number, number, number, number] } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] } },
   exit: { opacity: 0, y: -8, transition: { duration: 0.15 } },
 };
 
@@ -219,226 +218,209 @@ export default function PerformancePage() {
     return filteredDailyActivity.length;
   }, [activeTab, filteredDailyActivity, filteredDailyHeart, filteredTrainingLoad, filteredRoutes, filteredECG, runningAnalytics]);
 
+  const tabs: TabDef<Tab>[] = TABS.map((t) => ({
+    id: t,
+    label: t,
+    icon: TAB_ICONS[t],
+    count:
+      t === "Running"
+        ? runningAnalytics?.totals?.total_runs ?? filteredRoutes.length
+        : t === "ECG" && ecgRecordings.length > 0
+        ? filteredECG.length
+        : undefined,
+  }));
+
   return (
-    <main className="relative min-h-screen pt-24 pb-20">
-      {/* Header */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
-        <div className="flex items-center justify-between mb-6">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors group"
-          >
-            <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 transition-transform group-hover:-translate-x-0.5" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <path d="M19 12H5M12 5l-7 7 7 7" />
-            </svg>
-            Back to portfolio
-          </Link>
-          <ThemeToggle />
-        </div>
-        <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-          <div>
-            <p className="text-xs font-semibold tracking-widest uppercase text-indigo-600 dark:text-indigo-400 mb-2">
-              Personal Analytics
-            </p>
-            <h1 className="text-3xl sm:text-4xl font-bold text-foreground leading-tight">
-              Vitals
-            </h1>
-            <p className="mt-2 text-muted-foreground text-sm max-w-xl">
-              Apple Health data — steps, heart rate, VO₂ Max, GPS routes, training load,
-              and recovery metrics.
-            </p>
-          </div>
-          {meta && (
-            <div className="flex items-center gap-2 shrink-0">
-              <div className="w-2 h-2 rounded-full bg-green-500 dark:bg-green-400 animate-pulse" />
-              <span className="text-xs text-muted-foreground">
-                Updated{" "}
-                {new Date(meta.generated_at).toLocaleDateString("en-US", {
-                  month: "long",
-                  year: "numeric",
-                })}
-              </span>
-            </div>
+    <>
+      <Navigation variant="page" />
+      <main id="main" className="relative min-h-screen pt-28 pb-24 md:pt-32">
+        <div className="container-x">
+          <PageHeader
+            code="VTL"
+            eyebrow="Personal analytics"
+            title="Vitals"
+            subtitle="Apple Health data — steps, heart rate, VO₂ Max, GPS routes, training load, and recovery metrics."
+            aside={
+              meta && (
+                <LiveDot
+                  label={`Updated ${new Date(meta.generated_at).toLocaleDateString("en-US", {
+                    month: "long",
+                    year: "numeric",
+                  })}`}
+                />
+              )
+            }
+          />
+
+          {isLoading && <VitalsLoading />}
+
+          {error && (
+            <StatusMessage kind="error" title="Health data unavailable">
+              <p>{error}</p>
+              <p className="caption mt-1 opacity-80">Run the Python export script to generate JSON data.</p>
+            </StatusMessage>
+          )}
+
+          {!isLoading && !error && kpis && (
+            <>
+              {/* KPI row — always visible */}
+              <motion.div variants={itemVariants} initial="hidden" animate="visible" className="mb-10">
+                <KPIRow kpis={kpis} />
+              </motion.div>
+
+              <TabBar
+                tabs={tabs}
+                active={activeTab}
+                onChange={setActiveTab}
+                idPrefix="vitals"
+                ariaLabel="Vitals sections"
+                layoutId="vitals-tab-indicator"
+              />
+
+              {/* Filter bar */}
+              <FilterBar
+                filters={filters}
+                setFilters={setFilters}
+                activeTab={activeTab}
+                dataTo={meta?.data_to ?? ""}
+                recordCount={recordCount}
+                workoutTypes={workoutTypes}
+                routeYears={routeYears}
+                ecgClasses={ecgClasses}
+                heatmapYears={heatmapYears}
+              />
+
+              {/* Active filter summary */}
+              {(effectiveFrom || effectiveTo) && (
+                <p className="micro-cap mb-4 tabular-nums text-muted-foreground" aria-live="polite">
+                  <span className="text-foreground">Showing</span>{" "}
+                  {effectiveFrom && effectiveTo
+                    ? `${effectiveFrom} → ${effectiveTo}`
+                    : effectiveFrom
+                    ? `from ${effectiveFrom}`
+                    : `up to ${effectiveTo}`}
+                  {" "}· {effectiveGranularity} granularity
+                </p>
+              )}
+
+              {/* Tab content */}
+              <TabPanel idPrefix="vitals" active={activeTab}>
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeTab}
+                    variants={tabContent}
+                    initial="hidden"
+                    animate="visible"
+                    exit="exit"
+                  >
+                    {activeTab === "Overview" && (
+                      <div className="space-y-4">
+                        <ActivityTrendsChart index="01" data={filteredWeeklyTrends} />
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <WorkoutConsistencyChart index="02" data={monthlySummary} />
+                          <HRZoneChart index="03" data={hrZones} />
+                        </div>
+                        <HeartMetricsChart index="04" data={filteredWeeklyTrends} />
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <RecoveryScoreChart index="05" data={filteredWeeklyTrends} />
+                          <WorkoutTypesChart index="06" data={workoutTypes} />
+                        </div>
+                        <InsightsPanel index="07" kpis={kpis} />
+                      </div>
+                    )}
+
+                    {activeTab === "Activity" && (
+                      <div className="space-y-4">
+                        <DailyStepsChart
+                          index="01"
+                          data={aggregatedActivity}
+                          granularity={effectiveGranularity}
+                          stepThreshold={filters.stepThreshold}
+                        />
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <StackedCaloriesChart
+                            index="02"
+                            data={aggregatedActivity}
+                            granularity={effectiveGranularity}
+                          />
+                          <ExerciseTimeChart
+                            index="03"
+                            data={aggregatedActivity}
+                            granularity={effectiveGranularity}
+                          />
+                        </div>
+                        <WorkoutHeatmap
+                          data={workoutCalendar}
+                          year={filters.heatmapYear}
+                        />
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <DayClassificationPie
+                            index="04"
+                            data={filteredDailyActivity}
+                            stepThreshold={filters.stepThreshold}
+                          />
+                          <ActivityRingsChart index="05" data={aggregatedRings} granularity={effectiveGranularity} />
+                        </div>
+                      </div>
+                    )}
+
+                    {activeTab === "Heart" && (
+                      <div className="space-y-4">
+                        <FullHRChart
+                          index="01"
+                          data={filteredDailyHeart}
+                          granularity={effectiveGranularity}
+                          metrics={filters.heartMetrics}
+                        />
+                        {filters.heartMetrics.spo2 && (
+                          <SpO2Chart index="02" data={filteredDailyHeart} granularity={effectiveGranularity} />
+                        )}
+                        <HeartMetricsChart index="03" data={filteredWeeklyTrends} />
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <RecoveryScoreChart index="04" data={filteredWeeklyTrends} />
+                          <HRZoneChart index="05" data={hrZones} />
+                        </div>
+                      </div>
+                    )}
+
+                    {activeTab === "Performance" && (
+                      <div className="space-y-4">
+                        <VO2MaxChart index="01" data={vo2max} />
+                        <TrainingLoadChart index="02" data={filteredTrainingLoad} />
+                        <div className="grid gap-4 md:grid-cols-2">
+                          <WorkoutTypesChart index="03" data={workoutTypes} />
+                          <PersonalBestsTable index="04" data={workoutsDetail} />
+                        </div>
+                        <MonthlyWorkoutTable index="05" data={workoutsDetail} />
+                      </div>
+                    )}
+
+                    {activeTab === "Running" && (
+                      <RunningTab analytics={runningAnalytics} routes={routes} />
+                    )}
+
+                    {activeTab === "ECG" && (
+                      filteredECG.length > 0
+                        ? <ECGTab recordings={filteredECG} />
+                        : (
+                          <div className="border border-dashed border-border p-12 text-center">
+                            <p className="micro-cap text-foreground">No ECG recordings match current filters</p>
+                            <p className="caption mt-2 text-muted-foreground">
+                              {ecgRecordings.length > 0
+                                ? "Adjust classification filter above."
+                                : "Run parse_ecg.py to generate ECG Parquet files."}
+                            </p>
+                          </div>
+                        )
+                    )}
+                  </motion.div>
+                </AnimatePresence>
+              </TabPanel>
+            </>
           )}
         </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {isLoading && <VitalsLoading />}
-
-        {error && (
-          <div className="rounded-xl border border-red-500/30 bg-red-500/10 p-6 text-center">
-            <p className="text-red-600 dark:text-red-400 text-sm">Health data unavailable — {error}</p>
-            <p className="text-muted-foreground text-xs mt-1">Run the Python export script to generate JSON data.</p>
-          </div>
-        )}
-
-        {!isLoading && !error && kpis && (
-          <>
-            {/* KPI row — always visible */}
-            <motion.div variants={itemVariants} initial="hidden" animate="visible" className="mb-6">
-              <KPIRow kpis={kpis} />
-            </motion.div>
-
-            {/* Tab bar */}
-            <div className="flex gap-1 overflow-x-auto pb-1 mb-4 border-b border-foreground/10">
-              {TABS.map((tab) => (
-                <button
-                  key={tab}
-                  onClick={() => setActiveTab(tab)}
-                  className={`flex items-center gap-1.5 px-4 py-2.5 rounded-t-lg text-sm font-medium whitespace-nowrap transition-all duration-200 ${
-                    activeTab === tab
-                      ? "text-foreground border-b-2 border-indigo-500 -mb-px bg-indigo-500/10"
-                      : "text-muted-foreground hover:text-foreground hover:bg-foreground/5"
-                  }`}
-                >
-                  <span>{TAB_ICONS[tab]}</span>
-                  {tab}
-                  {tab === "Running" && (runningAnalytics?.totals?.total_runs ?? 0) > 0 && (
-                    <span className="ml-1 text-xs bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 rounded-full px-1.5 py-0.5">{runningAnalytics?.totals?.total_runs ?? filteredRoutes.length}</span>
-                  )}
-                  {tab === "ECG" && ecgRecordings.length > 0 && (
-                    <span className="ml-1 text-xs bg-red-500/20 text-red-600 dark:text-red-400 rounded-full px-1.5 py-0.5">{filteredECG.length}</span>
-                  )}
-                </button>
-              ))}
-            </div>
-
-            {/* Filter bar */}
-            <FilterBar
-              filters={filters}
-              setFilters={setFilters}
-              activeTab={activeTab}
-              dataTo={meta?.data_to ?? ""}
-              recordCount={recordCount}
-              workoutTypes={workoutTypes}
-              routeYears={routeYears}
-              ecgClasses={ecgClasses}
-              heatmapYears={heatmapYears}
-            />
-
-            {/* Active filter summary */}
-            {(effectiveFrom || effectiveTo) && (
-              <p className="text-xs text-indigo-600 dark:text-indigo-400 mb-3">
-                Showing{" "}
-                {effectiveFrom && effectiveTo
-                  ? `${effectiveFrom} → ${effectiveTo}`
-                  : effectiveFrom
-                  ? `from ${effectiveFrom}`
-                  : `up to ${effectiveTo}`}
-                {" "}· {effectiveGranularity} granularity
-              </p>
-            )}
-
-            {/* Tab content */}
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={activeTab}
-                variants={tabContent}
-                initial="hidden"
-                animate="visible"
-                exit="exit"
-              >
-                {activeTab === "Overview" && (
-                  <div className="space-y-4">
-                    <ActivityTrendsChart data={filteredWeeklyTrends} />
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <WorkoutConsistencyChart data={monthlySummary} />
-                      <HRZoneChart data={hrZones} />
-                    </div>
-                    <HeartMetricsChart data={filteredWeeklyTrends} />
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <RecoveryScoreChart data={filteredWeeklyTrends} />
-                      <WorkoutTypesChart data={workoutTypes} />
-                    </div>
-                    <InsightsPanel kpis={kpis} />
-                  </div>
-                )}
-
-                {activeTab === "Activity" && (
-                  <div className="space-y-4">
-                    <DailyStepsChart
-                      data={aggregatedActivity}
-                      granularity={effectiveGranularity}
-                      stepThreshold={filters.stepThreshold}
-                    />
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <StackedCaloriesChart
-                        data={aggregatedActivity}
-                        granularity={effectiveGranularity}
-                      />
-                      <ExerciseTimeChart
-                        data={aggregatedActivity}
-                        granularity={effectiveGranularity}
-                      />
-                    </div>
-                    <WorkoutHeatmap
-                      data={workoutCalendar}
-                      year={filters.heatmapYear}
-                    />
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <DayClassificationPie
-                        data={filteredDailyActivity}
-                        stepThreshold={filters.stepThreshold}
-                      />
-                      <ActivityRingsChart data={aggregatedRings} granularity={effectiveGranularity} />
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === "Heart" && (
-                  <div className="space-y-4">
-                    <FullHRChart
-                      data={filteredDailyHeart}
-                      granularity={effectiveGranularity}
-                      metrics={filters.heartMetrics}
-                    />
-                    {filters.heartMetrics.spo2 && (
-                      <SpO2Chart data={filteredDailyHeart} granularity={effectiveGranularity} />
-                    )}
-                    <HeartMetricsChart data={filteredWeeklyTrends} />
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <RecoveryScoreChart data={filteredWeeklyTrends} />
-                      <HRZoneChart data={hrZones} />
-                    </div>
-                  </div>
-                )}
-
-                {activeTab === "Performance" && (
-                  <div className="space-y-4">
-                    <VO2MaxChart data={vo2max} />
-                    <TrainingLoadChart data={filteredTrainingLoad} />
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <WorkoutTypesChart data={workoutTypes} />
-                      <PersonalBestsTable data={workoutsDetail} />
-                    </div>
-                    <MonthlyWorkoutTable data={workoutsDetail} />
-                  </div>
-                )}
-
-                {activeTab === "Running" && (
-                  <RunningTab analytics={runningAnalytics} routes={routes} />
-                )}
-
-                {activeTab === "ECG" && (
-                  filteredECG.length > 0
-                    ? <ECGTab recordings={filteredECG} />
-                    : (
-                      <div className="rounded-xl border border-foreground/10 bg-foreground/5 p-12 text-center">
-                        <p className="text-muted-foreground text-sm">No ECG recordings match current filters</p>
-                        <p className="text-muted-foreground text-xs mt-1">
-                          {ecgRecordings.length > 0
-                            ? "Adjust classification filter above."
-                            : "Run parse_ecg.py to generate ECG Parquet files."}
-                        </p>
-                      </div>
-                    )
-                )}
-              </motion.div>
-            </AnimatePresence>
-          </>
-        )}
-      </div>
-    </main>
+      </main>
+      <Footer />
+    </>
   );
 }
