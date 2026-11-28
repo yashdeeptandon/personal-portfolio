@@ -50,6 +50,11 @@ jobs:
     name: Deploy to Server
     needs: build-and-push
     runs-on: ubuntu-latest
+    # The job's own GITHUB_TOKEN pulls the image from GHCR. It is valid for
+    # the whole job, so no long-lived personal access token is needed.
+    permissions:
+      contents: read
+      packages: read
 
     steps:
       - name: Checkout
@@ -79,26 +84,41 @@ jobs:
       - name: Deploy and verify
         uses: appleboy/ssh-action@v1
         env:
-          GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SERVER_SSH_KEY }}
           port: ${{ secrets.SERVER_PORT }}
-          envs: GHCR_TOKEN
+          envs: GHCR_USER,GHCR_TOKEN
           script: |
-            echo "$GHCR_TOKEN" | docker login ghcr.io -u yashdeeptandon --password-stdin
+            set -e
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
 
             cd /home/decoder/apps/personal-portfolio
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d
 
+            # Don't leave the short-lived job token in the server's docker config.
+            docker logout ghcr.io || true
+
             docker exec nginx-proxy nginx -s reload 2>/dev/null || echo "⚠️  nginx-proxy not running — start manually after first deploy"
 
-            sleep 20
-            curl -sf http://localhost:3000 > /dev/null && echo "✅ Deploy OK" || {
-              echo "❌ Health check failed"
-              exit 1
-            }
+            # The app port is only exposed on the docker "proxy" network (not
+            # published to the host), so check from inside the container.
+            # Node 20 ships fetch; the slim image has no curl/wget.
+            for i in $(seq 1 18); do
+              if docker exec portfolio node -e "fetch('http://127.0.0.1:3000').then(r=>process.exit(r.status<500?0:1)).catch(()=>process.exit(1))"; then
+                echo "✅ Deploy OK (attempt $i)"
+                docker image prune -f
+                exit 0
+              fi
+              sleep 5
+            done
 
-            docker image prune -f
+            echo "❌ Health check failed after 90s — recent container logs:"
+            docker compose -f docker-compose.prod.yml ps
+            docker logs --tail 80 portfolio
+            exit 1
