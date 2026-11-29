@@ -3,7 +3,8 @@ import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/db/connection";
 import User from "@/models/User";
-import { logAuthEvent, logError } from "@/lib/utils/logger";
+import { logAuthEvent, logError, logSecurityEvent } from "@/lib/utils/logger";
+import { getUserAuthState } from "@/lib/auth/userAuthState";
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -121,19 +122,49 @@ export const authOptions: NextAuthOptions = {
   },
 
   callbacks: {
-    async jwt({ token, user, trigger, session }) {
-      // Initial sign in
+    async jwt({ token, user }) {
+      // Initial sign in: `user` comes straight from authorize() (fresh DB read).
       if (user) {
         token.role = user.role;
         token.isActive = user.isActive;
+        return token;
       }
 
-      // Handle session update
-      if (trigger === "update" && session) {
-        token.name = session.name;
-        token.email = session.email;
+      // Every later session check: re-read role/isActive from the database so
+      // deactivation, demotion or a password change takes effect within
+      // AUTH_STATE_TTL_MS instead of when the 30-day token expires. Claims in
+      // the token are never trusted on their own. (Client-driven
+      // `trigger === "update"` changes are deliberately ignored.)
+      let state;
+      try {
+        state = token.sub ? await getUserAuthState(token.sub) : null;
+      } catch (error) {
+        // DB unreachable: fail closed for this request (no admin access) but
+        // keep the cookie so the admin isn't logged out by a transient outage.
+        logError(error, { context: "jwt_auth_state_refresh", userId: token.sub });
+        return { ...token, isActive: false };
       }
 
+      const issuedAtMs = typeof token.iat === "number" ? token.iat * 1000 : 0;
+      const revokedReason = !state
+        ? "user_not_found"
+        : !state.isActive
+          ? "account_inactive"
+          : state.passwordChangedAt && new Date(state.passwordChangedAt).getTime() > issuedAtMs
+            ? "password_changed"
+            : null;
+
+      if (revokedReason) {
+        logSecurityEvent("session_revoked", "medium", { userId: token.sub, reason: revokedReason });
+        // Throwing makes NextAuth treat the session as invalid and clear the
+        // session cookie, i.e. the user is signed out.
+        throw new Error(`Session revoked: ${revokedReason}`);
+      }
+
+      token.role = state!.role;
+      token.isActive = state!.isActive;
+      if (state!.name) token.name = state!.name;
+      if (state!.email) token.email = state!.email;
       return token;
     },
 

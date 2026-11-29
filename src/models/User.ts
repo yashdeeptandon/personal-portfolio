@@ -34,6 +34,11 @@ const UserSchema = new Schema<IUser>({
   },
   lastLogin: {
     type: Date
+  },
+  // Sessions issued before this instant are rejected (see src/lib/auth/config.ts).
+  passwordChangedAt: {
+    type: Date,
+    default: null
   }
 }, {
   timestamps: true,
@@ -53,7 +58,12 @@ UserSchema.index({ isActive: 1 });
 // Hash password before saving
 UserSchema.pre('save', async function(next) {
   if (!this.isModified('password')) return next();
-  
+
+  // Changing the password revokes every existing session. Back-date by 1s:
+  // JWT `iat` has second precision, so a login right after the change must
+  // not look older than it.
+  if (!this.isNew) this.passwordChangedAt = new Date(Date.now() - 1000);
+
   try {
     const salt = await bcrypt.genSalt(12);
     this.password = await bcrypt.hash(this.password, salt);

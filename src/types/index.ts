@@ -11,6 +11,7 @@ export interface IUser extends Omit<Document, '_id'> {
   role: "admin" | "user";
   isActive: boolean;
   lastLogin?: Date;
+  passwordChangedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
