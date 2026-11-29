@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { LayoutGrid, Footprints, Heart, TrendingUp, Route, Activity } from "lucide-react";
 import { useHealthData } from "@/hooks/useHealthData";
 import Navigation from "@/components/Navigation";
+import { buildCrumbs } from "@/lib/breadcrumbs";
 import Footer from "@/components/Footer";
 import StatusMessage, { LiveDot } from "@/components/ui/StatusMessage";
 import { TabBar, TabPanel, PageHeader, type TabDef } from "./TabBar";
@@ -237,6 +238,7 @@ export default function PerformancePage() {
         <div className="container-x">
           <PageHeader
             code="VTL"
+            crumbs={buildCrumbs("/vitals")}
             eyebrow="Personal analytics"
             title="Vitals"
             subtitle="Apple Health data — steps, heart rate, VO₂ Max, GPS routes, training load, and recovery metrics."

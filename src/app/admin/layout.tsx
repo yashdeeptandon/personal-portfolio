@@ -20,6 +20,8 @@ import { LogOut, Menu, X } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import { buildCrumbs } from "@/lib/breadcrumbs";
 
 const navigation = [
   { name: "Dashboard", href: "/admin", icon: HomeIcon },
@@ -37,6 +39,12 @@ const navigation = [
   { name: "Health Data", href: "/admin/health", icon: HeartIcon },
   { name: "Settings", href: "/admin/settings", icon: Cog6ToothIcon },
 ];
+
+const ADMIN_ROOT = { label: "Admin", href: "/admin" };
+// Sidebar names double as crumb labels so the two never drift.
+const ADMIN_LABELS: Record<string, string> = Object.fromEntries(
+  navigation.filter((item) => item.href !== "/admin").map((item) => [item.href, item.name])
+);
 
 export default function AdminLayout({
   children,
@@ -102,6 +110,7 @@ export default function AdminLayout({
 
   const currentName =
     navigation.find((item) => isActivePath(item.href))?.name || "Admin Dashboard";
+  const crumbs = buildCrumbs(pathname, { root: ADMIN_ROOT, labels: ADMIN_LABELS });
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
@@ -148,10 +157,13 @@ export default function AdminLayout({
             <Menu className="size-5" aria-hidden />
           </button>
           <div className="flex flex-1 items-center justify-between gap-4 px-4 md:px-8">
-            <div className="flex min-w-0 items-center gap-3 micro-cap">
-              <span className="hidden text-muted-foreground sm:inline">Admin</span>
-              <span aria-hidden className="hidden h-px w-6 bg-foreground sm:inline-block" />
-              <h1 className="truncate text-foreground">{currentName}</h1>
+            <div className="flex min-w-0 items-center">
+              <h1 className="sr-only">{currentName}</h1>
+              {crumbs.length > 1 ? (
+                <Breadcrumbs crumbs={crumbs} back={false} />
+              ) : (
+                <span className="micro-cap text-foreground">Dashboard</span>
+              )}
             </div>
             <div className="flex items-center gap-3">
               <ThemeToggle />

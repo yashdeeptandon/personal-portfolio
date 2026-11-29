@@ -8,6 +8,8 @@ import FeaturedPost from "./FeaturedPost";
 import Pagination from "./Pagination";
 import TaxonomyStrip from "./TaxonomyStrip";
 import BlogSearch from "./BlogSearch";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import type { Crumb } from "@/lib/breadcrumbs";
 
 interface Props {
   eyebrow: string;
@@ -21,6 +23,10 @@ interface Props {
   featured?: PublicPostSummary[];
   hrefFor: (page: number) => string;
   totalLabel?: string;
+  /** Location trail shown above the eyebrow. */
+  crumbs?: Crumb[];
+  /** Show the smart back button with the trail. */
+  back?: boolean;
 }
 
 /** Shared frame for /blog, /blog/category/[c] and /blog/tag/[t]. */
@@ -36,6 +42,8 @@ export default function BlogListingPage({
   featured = [],
   hrefFor,
   totalLabel,
+  crumbs,
+  back = true,
 }: Props) {
   const { posts, pagination } = result;
   const showFeatured = featured.length > 0 && !query && pagination.page === 1;
@@ -50,6 +58,7 @@ export default function BlogListingPage({
 
       <main id="main">
         <header className="container-x pt-32 pb-14 md:pt-44 md:pb-20">
+          {crumbs && <Breadcrumbs crumbs={crumbs} back={back} className="mb-10" />}
           <p className="mb-6 flex items-center gap-4 micro-cap text-muted-foreground">
             <span className="text-foreground">{eyebrow}</span>
             <span aria-hidden className="h-px w-10 bg-foreground" />

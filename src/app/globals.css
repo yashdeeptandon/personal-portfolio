@@ -590,6 +590,17 @@
 .hljs-emphasis { font-style: italic; }
 .hljs-strong { font-weight: 700; }
 
+/* ── Breadcrumbs ──────────────────────────────────────────────────────── */
+/* Decorative divider: the empty alt after the slash keeps it out of the a11y tree. */
+.breadcrumbs > li + li::before {
+  content: "/" / "";
+  padding-inline: 0.625rem;
+  color: var(--ink-mute);
+}
+@media (forced-colors: active) {
+  .breadcrumbs [aria-current="page"] { text-decoration: underline; }
+}
+
 /* ── Editor focus mode: hide admin chrome ─────────────────────────────── */
 html[data-editor-focus] [data-admin-chrome] { display: none !important; }
 

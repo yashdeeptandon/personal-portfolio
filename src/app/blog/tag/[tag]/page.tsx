@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import BlogListingPage from "@/components/blog/BlogListingPage";
 import JsonLd from "@/components/blog/JsonLd";
+import { HOME_CRUMB, JOURNAL_CRUMB, breadcrumbJsonLd, type Crumb } from "@/lib/breadcrumbs";
 import { getPublishedPosts, getTaxonomy } from "@/lib/blog/queries";
 import { blogQuery } from "@/lib/blog/format";
 import { BLOG, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -38,15 +39,8 @@ export default async function TagPage({ params, searchParams }: { params: Params
   }
 
   const base = `/blog/tag/${encodeURIComponent(tag)}`;
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-      { "@type": "ListItem", position: 2, name: BLOG.tagline, item: `${SITE_URL}${BLOG.path}` },
-      { "@type": "ListItem", position: 3, name: `#${tag}`, item: `${SITE_URL}${base}` },
-    ],
-  };
+  const crumbs: Crumb[] = [HOME_CRUMB, JOURNAL_CRUMB, { label: `#${tag}`, href: base }];
+  const jsonLd = breadcrumbJsonLd(crumbs);
 
   return (
     <>
@@ -57,6 +51,7 @@ export default async function TagPage({ params, searchParams }: { params: Params
         lead={`Articles tagged #${tag}.`}
         result={result}
         taxonomy={taxonomy}
+        crumbs={crumbs}
         query={query}
         activeTag={tag}
         hrefFor={(p) => `${base}${blogQuery({ q: query, page: p })}`}

@@ -4,6 +4,7 @@ import localFont from "next/font/local";
 import SessionProvider from "@/components/SessionProvider";
 import MotionProvider from "@/components/MotionProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import NavigationTracker from "@/components/NavigationTracker";
 import { Analytics } from "@vercel/analytics/next";
 import { AUTHOR, BLOG, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
@@ -73,6 +74,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ThemeProvider>
           <MotionProvider>
             <SessionProvider>{children}</SessionProvider>
+            <NavigationTracker />
           </MotionProvider>
         </ThemeProvider>
         <Analytics />
