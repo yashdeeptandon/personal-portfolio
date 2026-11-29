@@ -1,13 +1,11 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   CalendarClock,
   Check,
   Cloud,
@@ -24,6 +22,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import Badge from "@/components/ui/Badge";
+import BackButton from "@/components/ui/BackButton";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/Skeleton";
 import {
@@ -387,9 +386,7 @@ export default function EditorShell({ initialPost, isNew = false }: { initialPos
 
       {/* Top bar */}
       <div className="sticky top-0 z-30 -mx-4 mb-8 flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-border bg-background/95 px-4 py-3 backdrop-blur-sm sm:-mx-6 sm:px-6 md:-mx-8 md:px-8">
-        <Link href="/admin/blog" className="inline-flex min-h-9 items-center gap-2 micro-cap text-muted-foreground transition-colors hover:text-foreground">
-          <ArrowLeft className="size-3.5" aria-hidden /> Posts
-        </Link>
+        <BackButton fallback={{ label: "Posts", href: "/admin/blog" }} className="min-h-9" />
         <span aria-hidden className="hidden h-4 w-px bg-border sm:block" />
         <Badge variant={STATUS_BADGE[post.status]}>{STATUS_LABEL[post.status]}</Badge>
         {post.status === "scheduled" && post.scheduledFor && <span className="micro-cap text-muted-foreground">{formatDateTime(post.scheduledFor)}</span>}

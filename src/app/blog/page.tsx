@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import BlogListingPage from "@/components/blog/BlogListingPage";
 import JsonLd from "@/components/blog/JsonLd";
+import { HOME_CRUMB, JOURNAL_CRUMB } from "@/lib/breadcrumbs";
 import { getFeaturedPosts, getPublishedPosts, getTaxonomy } from "@/lib/blog/queries";
 import { blogQuery } from "@/lib/blog/format";
 import { AUTHOR, BLOG, SITE_NAME, SITE_URL } from "@/lib/site";
@@ -64,6 +65,7 @@ export default async function BlogPage({ searchParams }: { searchParams: SearchP
         lead={BLOG.description}
         result={result}
         taxonomy={taxonomy}
+        crumbs={[HOME_CRUMB, JOURNAL_CRUMB]}
         query={query}
         featured={featured}
         hrefFor={(p) => `/blog${blogQuery({ q: query, page: p })}`}

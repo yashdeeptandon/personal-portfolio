@@ -7,6 +7,14 @@ import { ArrowLeft, RotateCcw } from "lucide-react";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import StatusMessage from "@/components/ui/StatusMessage";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import { HOME_CRUMB, type Crumb } from "@/lib/breadcrumbs";
+
+const CRUMBS: Crumb[] = [
+  HOME_CRUMB,
+  { label: "Newsletter", href: "/newsletter" },
+  { label: "Unsubscribe", href: "/unsubscribe" },
+];
 import { buttonVariants } from "@/components/ui/button";
 
 function UnsubscribeContent() {
@@ -131,6 +139,7 @@ function UnsubscribeShell({
       <main id="main" className="flex flex-1 items-center">
         <div className="container-x pt-32 pb-20 md:pt-40">
           <div className="max-w-2xl">
+            <Breadcrumbs crumbs={CRUMBS} className="mb-10" />
             <p className="mb-6 flex items-center gap-4 micro-cap text-muted-foreground">
               <span className="text-foreground">Newsletter</span>
               <span aria-hidden className="h-px w-10 bg-foreground" />

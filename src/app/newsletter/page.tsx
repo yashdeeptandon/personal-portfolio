@@ -3,6 +3,8 @@ import { ArrowRight, BookOpen, Check, Layers, Zap } from "lucide-react";
 import Newsletter from "@/components/Newsletter";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import { buildCrumbs } from "@/lib/breadcrumbs";
 import { buttonVariants } from "@/components/ui/button";
 import { getPublishedPosts } from "@/lib/blog/queries";
 import { labelize, readTimeLabel } from "@/lib/blog/format";
@@ -43,6 +45,7 @@ export default async function NewsletterPage() {
       <main id="main">
         {/* Hero Section */}
         <header className="container-x pt-32 pb-16 md:pt-44 md:pb-24">
+          <Breadcrumbs crumbs={buildCrumbs("/newsletter")} className="mb-10" />
           <p className="mb-6 flex items-center gap-4 micro-cap text-muted-foreground">
             <span className="text-foreground">Newsletter</span>
             <span aria-hidden className="h-px w-10 bg-foreground" />

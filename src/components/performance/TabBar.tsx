@@ -4,6 +4,8 @@ import { useRef, type KeyboardEvent, type ReactNode } from "react";
 import { motion } from "framer-motion";
 import type { LucideIcon } from "lucide-react";
 import { RevealText } from "@/components/ui/Section";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import type { Crumb } from "@/lib/breadcrumbs";
 
 export interface TabDef<T extends string> {
   id: T;
@@ -127,15 +129,19 @@ export function PageHeader({
   title,
   subtitle,
   aside,
+  crumbs,
 }: {
   code: string;
   eyebrow: string;
   title: string;
   subtitle: string;
   aside?: ReactNode;
+  /** Location trail + smart back above the eyebrow. */
+  crumbs?: Crumb[];
 }) {
   return (
     <header className="mb-10 md:mb-14">
+      {crumbs && <Breadcrumbs crumbs={crumbs} className="mb-8" />}
       <div className="mb-6 flex items-center gap-4 micro-cap text-muted-foreground">
         <span className="text-foreground">{code}</span>
         <motion.span

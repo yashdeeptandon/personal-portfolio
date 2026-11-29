@@ -7,6 +7,7 @@ import { LayoutGrid, ListOrdered, CalendarDays, Wrench, Code, Zap, Target, Refre
 import { useTechPerformanceData } from "@/hooks/useTechPerformanceData";
 import { timeAgo } from "@/lib/tech-performance/timeAgo";
 import Navigation from "@/components/Navigation";
+import { buildCrumbs } from "@/lib/breadcrumbs";
 import Footer from "@/components/Footer";
 import StatusMessage, { LiveDot } from "@/components/ui/StatusMessage";
 import { TabBar, TabPanel, PageHeader, type TabDef } from "@/components/performance/TabBar";
@@ -122,6 +123,7 @@ export default function TechPerformancePage() {
         <div className="container-x">
           <PageHeader
             code="DEV"
+            crumbs={buildCrumbs("/dev-metrics")}
             eyebrow="Developer analytics"
             title="Dev Metrics"
             subtitle="Real coding activity, sourced live from GitHub and WakaTime — not a static skills list."

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound, permanentRedirect } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/config";
 import Navigation from "@/components/Navigation";
@@ -20,6 +19,8 @@ import RelatedPosts from "@/components/blog/RelatedPosts";
 import AdjacentNav from "@/components/blog/AdjacentNav";
 import JsonLd from "@/components/blog/JsonLd";
 import PreviewBar from "@/components/blog/PreviewBar";
+import Breadcrumbs from "@/components/ui/Breadcrumbs";
+import { HOME_CRUMB, JOURNAL_CRUMB, breadcrumbJsonLd, type Crumb } from "@/lib/breadcrumbs";
 import { getAdjacentPosts, getPostBySlug, getPostForPreview, getRelatedPosts } from "@/lib/blog/queries";
 import { isValidSlug } from "@/lib/blog/slug";
 import { formatDate, labelize, readTimeLabel } from "@/lib/blog/format";
@@ -124,15 +125,15 @@ export default async function BlogPostPage({ params, searchParams }: { params: P
     articleSection: post.category ? labelize(post.category) : undefined,
     isAccessibleForFree: true,
   };
-  const breadcrumbs = {
-    "@context": "https://schema.org",
-    "@type": "BreadcrumbList",
-    itemListElement: [
-      { "@type": "ListItem", position: 1, name: "Home", item: SITE_URL },
-      { "@type": "ListItem", position: 2, name: BLOG.tagline, item: `${SITE_URL}${BLOG.path}` },
-      { "@type": "ListItem", position: 3, name: post.title, item: url },
-    ],
-  };
+  const crumbs: Crumb[] = [
+    HOME_CRUMB,
+    JOURNAL_CRUMB,
+    ...(post.category
+      ? [{ label: labelize(post.category), href: `/blog/category/${encodeURIComponent(post.category)}` }]
+      : []),
+    { label: post.title, href: `/blog/${post.slug}` },
+  ];
+  const breadcrumbs = breadcrumbJsonLd(crumbs);
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -147,13 +148,7 @@ export default async function BlogPostPage({ params, searchParams }: { params: P
         <article>
           {/* Header */}
           <header className={`container-x pb-14 md:pb-16 ${preview ? "pt-40 md:pt-52" : "pt-32 md:pt-44"}`}>
-            <Link
-              href="/blog"
-              className="group mb-12 inline-flex min-h-11 items-center gap-2 micro-cap text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <ArrowLeft aria-hidden className="size-3.5 transition-transform duration-300 group-hover:-translate-x-1" />
-              Back to {BLOG.title}
-            </Link>
+            <Breadcrumbs crumbs={crumbs} back={!preview} className="mb-10" />
 
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-y border-border py-3 micro-cap text-muted-foreground">
               {post.category && (
