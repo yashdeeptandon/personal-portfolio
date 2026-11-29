@@ -16,6 +16,40 @@ All API responses follow this standard format:
 
 ## 🗂️ **API Endpoints**
 
+### **Blog API**
+
+Full architecture, content pipeline and workflow: see [`docs/BLOG.md`](docs/BLOG.md).
+
+#### Public (published posts only)
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/blog?page&limit&q&category&tag&sort=newest\|oldest\|popular` | Paginated list (no body HTML). |
+| `GET /api/blog/[slug]` | Single post with sanitized `contentHtml`, `toc`, `seo`. 308 to the new slug after a rename. |
+| `POST /api/blog/[slug]/view` | Count a view (one per browser via HttpOnly cookie, bots ignored, rate-limited). |
+| `GET /api/blog/[slug]/like` / `POST …/like` | Like count + toggle for this browser. |
+| `GET /blog/feed.xml` | RSS 2.0. |
+
+#### Admin (require admin session)
+
+| Endpoint | Description |
+|---|---|
+| `GET /api/admin/blog?page&limit&q&status&category&tag&featured&sort&order` | All posts, any status. |
+| `POST /api/admin/blog` | Create a draft (`title` required; everything else optional). |
+| `GET /api/admin/blog/[id]` | Full document incl. `draftJson`. |
+| `PATCH /api/admin/blog/[id]` | Autosave / metadata edit. Send `version`; stale → `409 { data.serverVersion }`. Never changes status. |
+| `DELETE /api/admin/blog/[id]` | Hard delete. |
+| `POST /api/admin/blog/[id]/save` | Promote `draftJson` → live body (derive HTML, TOC, reading time). |
+| `POST /api/admin/blog/[id]/publish` `{ notifySubscribers? }` | Readiness check (422 with `error.blockers`), promote, publish. |
+| `POST /api/admin/blog/[id]/schedule` `{ scheduledFor, notifySubscribers? }` | Schedule; flipped live by the 60 s ticker. |
+| `POST /api/admin/blog/[id]/unpublish` `{ archive? }` | Back to draft, or archive. |
+| `POST /api/admin/blog/[id]/duplicate` | Copy as new draft. |
+| `GET /api/admin/blog/slug-check?slug&excludeId` | `{ valid, available, suggestion }`. |
+| `GET /api/admin/blog/stats` | Counts by status, views, likes, subscribers, recently updated. |
+| `GET /api/admin/blog/taxonomy` | Categories (preset ∪ used) and tags with counts. |
+
+Image uploads for cover/inline images go through the existing `POST /api/media` (`folder=blog`).
+
 ### **Testimonials API**
 
 #### `GET /api/testimonials`

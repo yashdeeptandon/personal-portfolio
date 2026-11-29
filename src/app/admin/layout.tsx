@@ -18,11 +18,12 @@ import {
 } from "@heroicons/react/24/outline";
 import { LogOut, Menu, X } from "lucide-react";
 import ThemeToggle from "@/components/ui/ThemeToggle";
+import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 
 const navigation = [
   { name: "Dashboard", href: "/admin", icon: HomeIcon },
-  { name: "Blog Posts", href: "/admin/blog", icon: DocumentTextIcon },
+  { name: "Blog", href: "/admin/blog", icon: DocumentTextIcon },
   { name: "Projects", href: "/admin/projects", icon: FolderIcon },
   {
     name: "Contact Messages",
@@ -130,14 +131,14 @@ export default function AdminLayout({
       </div>
 
       {/* Static sidebar for desktop */}
-      <div className="hidden md:flex md:shrink-0">
+      <div className="hidden md:flex md:shrink-0" data-admin-chrome>
         <div className="flex w-64 flex-col">{renderSidebar()}</div>
       </div>
 
       {/* Main content */}
       <div className="flex w-0 flex-1 flex-col overflow-hidden">
         {/* Top navigation */}
-        <div className="relative z-10 flex h-16 shrink-0 border-b border-border bg-background">
+        <div className="relative z-10 flex h-16 shrink-0 border-b border-border bg-background" data-admin-chrome>
           <button
             type="button"
             aria-label="Open navigation"
@@ -178,6 +179,7 @@ export default function AdminLayout({
           </div>
         </main>
       </div>
+      <Toaster position="bottom-right" closeButton />
     </div>
   );
 

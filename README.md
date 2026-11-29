@@ -5,7 +5,7 @@ A modern, full-stack portfolio website built with Next.js 15, featuring a compre
 ## Features
 
 - 🎨 **Modern Design** - Clean, responsive UI with Tailwind CSS
-- 📝 **Blog System** - Full-featured blog with admin management
+- 📝 **Blog Platform** - TipTap editor with autosave, scheduling, slug redirects, SEO/OG/JSON-LD, RSS, likes & views — see [`docs/BLOG.md`](docs/BLOG.md)
 - 📧 **Contact Management** - Contact form with admin dashboard
 - 🔐 **Authentication** - Secure admin authentication with NextAuth.js
 - 📊 **Analytics** - Google Analytics integration

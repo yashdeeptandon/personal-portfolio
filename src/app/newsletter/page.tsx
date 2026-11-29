@@ -4,6 +4,9 @@ import Newsletter from "@/components/Newsletter";
 import Navigation from "@/components/Navigation";
 import Footer from "@/components/Footer";
 import { buttonVariants } from "@/components/ui/button";
+import { getPublishedPosts } from "@/lib/blog/queries";
+import { labelize, readTimeLabel } from "@/lib/blog/format";
+import type { PublicPostSummary } from "@/types/blog";
 
 const benefits = [
   {
@@ -23,26 +26,16 @@ const benefits = [
   },
 ];
 
-const recentPosts = [
-  {
-    category: "React",
-    readTime: "8 min read",
-    title: "Building Scalable React Applications",
-    excerpt:
-      "Learn how to structure React applications for scalability, maintainability, and performance...",
-    href: "/blog/building-scalable-react-applications",
-  },
-  {
-    category: "Next.js",
-    readTime: "6 min read",
-    title: "Next.js 14 App Router Guide",
-    excerpt:
-      "A comprehensive guide to the new App Router in Next.js 14 with practical examples...",
-    href: "/blog/nextjs-14-app-router-guide",
-  },
-];
+export const dynamic = "force-dynamic";
 
-export default function NewsletterPage() {
+export default async function NewsletterPage() {
+  let recentPosts: PublicPostSummary[] = [];
+  try {
+    recentPosts = (await getPublishedPosts({ page: 1, limit: 2 })).posts;
+  } catch {
+    recentPosts = [];
+  }
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <Navigation variant="page" />
@@ -98,42 +91,44 @@ export default function NewsletterPage() {
         </section>
 
         {/* Recent Posts Preview */}
-        <section aria-labelledby="recent-heading" className="border-t border-border">
-          <div className="container-x py-16 md:py-24">
-            <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-              <h2 id="recent-heading" className="display-lg text-foreground">
-                Recent Blog Posts
-              </h2>
-              <Link href="/blog" className={buttonVariants({ variant: "cta", size: "cta" })}>
-                View All Posts
-                <ArrowRight aria-hidden />
-              </Link>
-            </div>
-            <div className="hairline-grid grid-cols-1 md:grid-cols-2">
-              {recentPosts.map((post) => (
-                <Link
-                  key={post.href}
-                  href={post.href}
-                  className="group flex flex-col gap-4 p-6 transition-colors duration-300 hover:bg-surface md:p-10"
-                >
-                  <div className="flex flex-wrap items-center gap-x-4 micro-cap text-muted-foreground">
-                    <span className="text-foreground">{post.category}</span>
-                    <span>{post.readTime}</span>
-                  </div>
-                  <h3 className="display-md text-foreground">{post.title}</h3>
-                  <p className="text-muted-foreground">{post.excerpt}</p>
-                  <span className="mt-auto inline-flex items-center gap-2 pt-2 button-cap text-foreground">
-                    Read more
-                    <ArrowRight
-                      aria-hidden
-                      className="size-4 transition-transform duration-300 group-hover:translate-x-1.5"
-                    />
-                  </span>
+        {recentPosts.length > 0 && (
+          <section aria-labelledby="recent-heading" className="border-t border-border">
+            <div className="container-x py-16 md:py-24">
+              <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+                <h2 id="recent-heading" className="display-lg text-foreground">
+                  Recent Blog Posts
+                </h2>
+                <Link href="/blog" className={buttonVariants({ variant: "cta", size: "cta" })}>
+                  View All Posts
+                  <ArrowRight aria-hidden />
                 </Link>
-              ))}
+              </div>
+              <div className="hairline-grid grid-cols-1 md:grid-cols-2">
+                {recentPosts.map((post) => (
+                  <Link
+                    key={post.id}
+                    href={`/blog/${post.slug}`}
+                    className="group flex flex-col gap-4 p-6 transition-colors duration-300 hover:bg-surface md:p-10"
+                  >
+                    <div className="flex flex-wrap items-center gap-x-4 micro-cap text-muted-foreground">
+                      {post.category && <span className="text-foreground">{labelize(post.category)}</span>}
+                      <span>{readTimeLabel(post.readTime)}</span>
+                    </div>
+                    <h3 className="display-md text-foreground">{post.title}</h3>
+                    <p className="text-muted-foreground line-clamp-3">{post.excerpt}</p>
+                    <span className="mt-auto inline-flex items-center gap-2 pt-2 button-cap text-foreground">
+                      Read more
+                      <ArrowRight
+                        aria-hidden
+                        className="size-4 transition-transform duration-300 group-hover:translate-x-1.5"
+                      />
+                    </span>
+                  </Link>
+                ))}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
+        )}
       </main>
 
       <Footer />

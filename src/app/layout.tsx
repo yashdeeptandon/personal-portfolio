@@ -5,6 +5,7 @@ import SessionProvider from "@/components/SessionProvider";
 import MotionProvider from "@/components/MotionProvider";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { Analytics } from "@vercel/analytics/next";
+import { AUTHOR, BLOG, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 // ❗ Remove your GoogleAnalytics component for now; GTM/GA should be loaded
 //     by your consent managers only AFTER consent.
@@ -27,18 +28,33 @@ const robotoFlex = localFont({
   declarations: [{ prop: "font-stretch", value: "25% 151%" }],
 });
 
+const SITE_TITLE = "Yashdeep Tandon - Sr. Software Engineer Portfolio";
+const SITE_DESCRIPTION =
+  "Professional portfolio showcasing software engineering skills, projects, and experience. Specializing in full-stack development with modern technologies.";
+
 export const metadata: Metadata = {
-  title: "Yashdeep Tandon - Sr. Software Engineer Portfolio",
-  description:
-    "Professional portfolio showcasing software engineering skills, projects, and experience. Specializing in full-stack development with modern technologies.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_TITLE, template: `%s | ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
   keywords:
     "software engineer, full-stack developer, React, Next.js, TypeScript, portfolio",
-  authors: [{ name: "Yashdeep Tandon" }],
+  authors: [{ name: AUTHOR.name, url: SITE_URL }],
+  creator: AUTHOR.name,
+  alternates: {
+    types: { "application/rss+xml": `${SITE_URL}${BLOG.feedPath}` },
+  },
   openGraph: {
-    title: "Yashdeep Tandon - Sr. Software Engineer Portfolio",
-    description:
-      "Professional portfolio showcasing software engineering skills, projects, and experience.",
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     type: "website",
+    siteName: SITE_NAME,
+    url: SITE_URL,
+  },
+  twitter: {
+    card: "summary_large_image",
+    creator: AUTHOR.twitter,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
   },
 };
 

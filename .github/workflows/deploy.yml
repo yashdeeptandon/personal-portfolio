@@ -9,8 +9,37 @@ env:
   IMAGE_NAME: ${{ github.repository }}
 
 jobs:
+  checks:
+    name: Typecheck & Test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        # mongodb-memory-server downloads a mongod binary (~100MB) into
+        # node_modules/.cache on first run of each job; fine for now.
+        run: npm test
+        env:
+          NODE_ENV: test
+
   build-and-push:
     name: Build & Push Image
+    needs: checks
     runs-on: ubuntu-latest
     permissions:
       contents: read

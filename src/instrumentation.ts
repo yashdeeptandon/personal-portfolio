@@ -15,4 +15,8 @@ export async function register() {
     "@/services/tech-performance/scheduler"
   );
   startScheduledRefresh();
+
+  // Blog: publish scheduled posts when their time arrives.
+  const { startBlogScheduler } = await import("@/services/blog/scheduler");
+  startBlogScheduler();
 }

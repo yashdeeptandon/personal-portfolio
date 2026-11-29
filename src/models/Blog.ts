@@ -1,200 +1,143 @@
-import mongoose, { Schema } from 'mongoose';
-import slugify from 'slugify';
-import { IBlog } from '@/types';
+import mongoose, { Schema, type Model } from "mongoose";
+import type { IBlog } from "@/types";
+import { BLOG_STATUSES } from "@/types/blog";
+import { ensureUniqueSlug, slugify } from "@/lib/blog/slug";
 
-const BlogSchema = new Schema<IBlog>({
-  title: {
-    type: String,
-    required: [true, 'Title is required'],
-    trim: true,
-    maxlength: [200, 'Title cannot exceed 200 characters']
-  },
-  slug: {
-    type: String,
-    unique: true,
-    lowercase: true,
-    trim: true
-  },
-  content: {
-    type: String,
-    required: [true, 'Content is required']
-  },
-  excerpt: {
-    type: String,
-    required: [true, 'Excerpt is required'],
-    maxlength: [500, 'Excerpt cannot exceed 500 characters']
-  },
-  featuredImage: {
-    type: String,
-    default: null
-  },
-  tags: [{
-    type: String,
-    trim: true,
-    lowercase: true
-  }],
-  category: {
-    type: String,
-    required: [true, 'Category is required'],
-    trim: true,
-    lowercase: true
-  },
-  status: {
-    type: String,
-    enum: ['draft', 'published', 'archived'],
-    default: 'draft'
-  },
-  publishedAt: {
-    type: Date
-  },
-  author: {
-    type: String,
-    required: [true, 'Author is required'],
-    default: 'Admin'
-  },
-  readTime: {
-    type: Number,
-    default: 0
-  },
-  views: {
-    type: Number,
-    default: 0
-  },
-  likes: {
-    type: Number,
-    default: 0
-  },
-  seo: {
-    metaTitle: {
+/**
+ * Blog post.
+ *
+ * `contentJson` (TipTap document) is the source of truth for the body;
+ * `contentHtml` / `contentText` / `toc` / `wordCount` / `readTime` are derived
+ * from it by `deriveContent()` whenever a draft is promoted. `draftJson` holds
+ * autosaved, not-yet-promoted edits and is never exposed publicly.
+ *
+ * The legacy `content` (HTML string) field is kept optional so existing
+ * documents still load; new posts never write it.
+ */
+const BlogSchema = new Schema<IBlog>(
+  {
+    title: {
       type: String,
-      maxlength: [60, 'Meta title cannot exceed 60 characters']
-    },
-    metaDescription: {
-      type: String,
-      maxlength: [160, 'Meta description cannot exceed 160 characters']
-    },
-    keywords: [{
-      type: String,
+      required: [true, "Title is required"],
       trim: true,
-      lowercase: true
-    }]
-  }
-}, {
-  timestamps: true,
-  toJSON: { virtuals: true },
-  toObject: { virtuals: true }
-});
+      maxlength: [200, "Title cannot exceed 200 characters"],
+    },
+    subtitle: { type: String, trim: true, maxlength: 300 },
+    slug: { type: String, unique: true, lowercase: true, trim: true },
+    previousSlugs: { type: [String], default: [], index: true },
+    slugLocked: { type: Boolean, default: false },
 
-// Indexes for better query performance
-BlogSchema.index({ slug: 1 });
-BlogSchema.index({ status: 1 });
-BlogSchema.index({ category: 1 });
-BlogSchema.index({ tags: 1 });
-BlogSchema.index({ publishedAt: -1 });
+    // Body
+    contentJson: { type: Schema.Types.Mixed, default: null },
+    draftJson: { type: Schema.Types.Mixed, default: null },
+    contentHtml: { type: String, default: "" },
+    contentText: { type: String, default: "" },
+    /** @deprecated legacy HTML body; read-only fallback. */
+    content: { type: String },
+    toc: {
+      type: [
+        {
+          _id: false,
+          id: String,
+          text: String,
+          level: Number,
+        },
+      ],
+      default: [],
+    },
+    wordCount: { type: Number, default: 0 },
+    readTime: { type: Number, default: 0 },
+
+    excerpt: { type: String, default: "", trim: true, maxlength: 500 },
+    coverImage: {
+      type: {
+        _id: false,
+        url: { type: String, trim: true },
+        alt: { type: String, trim: true, default: "" },
+        caption: { type: String, trim: true },
+      },
+      default: null,
+    },
+    /** @deprecated use coverImage.url */
+    featuredImage: { type: String, default: null },
+
+    tags: [{ type: String, trim: true, lowercase: true }],
+    category: { type: String, trim: true, lowercase: true, default: "" },
+    featured: { type: Boolean, default: false },
+
+    status: {
+      type: String,
+      enum: BLOG_STATUSES as unknown as string[],
+      default: "draft",
+    },
+    publishedAt: { type: Date },
+    scheduledFor: { type: Date },
+    author: { type: String, required: true, default: "Yashdeep Tandon" },
+
+    views: { type: Number, default: 0 },
+    likes: { type: Number, default: 0 },
+
+    seo: {
+      metaTitle: { type: String, trim: true, maxlength: 70 },
+      metaDescription: { type: String, trim: true, maxlength: 200 },
+      keywords: [{ type: String, trim: true, lowercase: true }],
+      canonicalUrl: { type: String, trim: true },
+      ogImage: { type: String, trim: true },
+      noIndex: { type: Boolean, default: false },
+    },
+
+    /** Optimistic-concurrency counter; bumped on every save. */
+    version: { type: Number, default: 0 },
+    /** Set when subscribers were emailed about this post (prevents double-send). */
+    notifiedAt: { type: Date },
+    /** Scheduler should notify subscribers when it flips the post live. */
+    pendingNotify: { type: Boolean, default: false },
+  },
+  {
+    timestamps: true,
+    minimize: false,
+  }
+);
+
+// ── Indexes ────────────────────────────────────────────────────────────────
+BlogSchema.index({ status: 1, publishedAt: -1 });
+BlogSchema.index({ status: 1, featured: 1, publishedAt: -1 });
+BlogSchema.index({ status: 1, category: 1, publishedAt: -1 });
+BlogSchema.index({ status: 1, tags: 1, publishedAt: -1 });
+BlogSchema.index({ status: 1, scheduledFor: 1 });
+BlogSchema.index({ updatedAt: -1 });
 BlogSchema.index({ views: -1 });
-BlogSchema.index({ likes: -1 });
-BlogSchema.index({ createdAt: -1 });
+BlogSchema.index(
+  { title: "text", excerpt: "text", tags: "text", contentText: "text" },
+  { weights: { title: 10, excerpt: 5, tags: 4, contentText: 1 }, name: "blog_text" }
+);
 
-// Text index for search functionality
-BlogSchema.index({
-  title: 'text',
-  content: 'text',
-  excerpt: 'text',
-  tags: 'text',
-  category: 'text'
+// ── Hooks ──────────────────────────────────────────────────────────────────
+BlogSchema.pre("save", async function () {
+  const model = this.constructor as Model<IBlog>;
+
+  // Slug: generate from title until the slug is locked (first publish or a
+  // manual edit). Manual edits are applied by the API, which also sets
+  // `slugLocked` and pushes the old slug to `previousSlugs`.
+  const needsSlug =
+    !this.slug ||
+    (this.isModified("title") && !this.slugLocked && !this.isModified("slug"));
+  if (needsSlug) {
+    const base = slugify(this.title) || "post";
+    const excludeId = this.isNew ? null : String(this._id);
+    this.slug = await ensureUniqueSlug(model, base, excludeId);
+  }
+
+  if (this.isModified("status") && this.status === "published") {
+    if (!this.publishedAt) this.publishedAt = new Date();
+    this.slugLocked = true;
+    this.scheduledFor = undefined;
+  }
+
+  if (!this.isNew) this.version = (this.version ?? 0) + 1;
 });
 
-// Generate slug before saving
-BlogSchema.pre('save', function(next) {
-  if (this.isModified('title') || this.isNew) {
-    this.slug = slugify(this.title, {
-      lower: true,
-      strict: true,
-      remove: /[*+~.()'"!:@]/g
-    });
-  }
-  
-  // Calculate read time (average 200 words per minute)
-  if (this.isModified('content')) {
-    const wordCount = this.content.split(/\s+/).length;
-    this.readTime = Math.ceil(wordCount / 200);
-  }
-  
-  // Set published date when status changes to published
-  if (this.isModified('status') && this.status === 'published' && !this.publishedAt) {
-    this.publishedAt = new Date();
-  }
-  
-  // Auto-generate SEO fields if not provided
-  if (!this.seo.metaTitle) {
-    this.seo.metaTitle = this.title.substring(0, 60);
-  }
-  
-  if (!this.seo.metaDescription) {
-    this.seo.metaDescription = this.excerpt.substring(0, 160);
-  }
-  
-  next();
-});
-
-// Virtual for URL
-BlogSchema.virtual('url').get(function() {
-  return `/blog/${this.slug}`;
-});
-
-// Virtual for reading time text
-BlogSchema.virtual('readTimeText').get(function() {
-  return `${this.readTime} min read`;
-});
-
-// Static method to find published blogs
-BlogSchema.statics.findPublished = function(options: any = {}) {
-  return this.find({ 
-    status: 'published',
-    publishedAt: { $lte: new Date() }
-  }, null, options).sort({ publishedAt: -1 });
-};
-
-// Static method to find by category
-BlogSchema.statics.findByCategory = function(category: string, options: any = {}) {
-  return this.find({ 
-    category: category.toLowerCase(),
-    status: 'published',
-    publishedAt: { $lte: new Date() }
-  }, null, options).sort({ publishedAt: -1 });
-};
-
-// Static method to find by tag
-BlogSchema.statics.findByTag = function(tag: string, options: any = {}) {
-  return this.find({ 
-    tags: tag.toLowerCase(),
-    status: 'published',
-    publishedAt: { $lte: new Date() }
-  }, null, options).sort({ publishedAt: -1 });
-};
-
-// Static method for search
-BlogSchema.statics.search = function(query: string, options: any = {}) {
-  return this.find({
-    $text: { $search: query },
-    status: 'published',
-    publishedAt: { $lte: new Date() }
-  }, { score: { $meta: 'textScore' } }, options)
-  .sort({ score: { $meta: 'textScore' }, publishedAt: -1 });
-};
-
-// Instance method to increment views
-BlogSchema.methods.incrementViews = function() {
-  this.views += 1;
-  return this.save();
-};
-
-// Instance method to increment likes
-BlogSchema.methods.incrementLikes = function() {
-  this.likes += 1;
-  return this.save();
-};
-
-const Blog = mongoose.models.Blog || mongoose.model<IBlog>('Blog', BlogSchema);
+const Blog: Model<IBlog> =
+  (mongoose.models.Blog as Model<IBlog>) || mongoose.model<IBlog>("Blog", BlogSchema);
 
 export default Blog;

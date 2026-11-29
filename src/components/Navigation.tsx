@@ -19,6 +19,7 @@ export const NAV_ANCHORS = [
 ] as const;
 
 export const NAV_ROUTES = [
+  { href: "/blog", label: "Blog" },
   { href: "/vitals", label: "Vitals" },
   { href: "/dev-metrics", label: "Dev Metrics" },
 ] as const;

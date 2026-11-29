@@ -24,12 +24,14 @@ export const GET = withAdminAuth(
         totalBlogs,
         publishedBlogs,
         draftBlogs,
+        scheduledBlogs,
         blogViewsResult,
         blogLikesResult,
       ] = await Promise.all([
         Blog.countDocuments(),
         Blog.countDocuments({ status: "published" }),
         Blog.countDocuments({ status: "draft" }),
+        Blog.countDocuments({ status: "scheduled" }),
         Blog.aggregate([{ $group: { _id: null, total: { $sum: "$views" } } }]),
         Blog.aggregate([{ $group: { _id: null, total: { $sum: "$likes" } } }]),
       ]);
