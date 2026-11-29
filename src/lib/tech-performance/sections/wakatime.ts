@@ -19,7 +19,10 @@ export async function getWakatimeSection() {
   return {
     summary: (summary?.data as WakaTimeSummaryData | undefined) ?? null,
     activity: (activity?.data as WakaTimeActivityData | undefined) ?? null,
-    breakdown: (breakdown?.data as WakaTimeBreakdownData | undefined) ?? null,
+    // Strip project names even from snapshots stored before they stopped being saved.
+    breakdown: breakdown?.data
+      ? { ...(breakdown.data as unknown as WakaTimeBreakdownData), projects: [] }
+      : null,
     ai: (ai?.data as WakaTimeAiData | undefined) ?? null,
     goals: (goals?.data as WakaTimeGoalsData | undefined) ?? null,
     dataSource: sourceInfo(summary, "wakatime"),

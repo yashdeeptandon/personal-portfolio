@@ -13,6 +13,7 @@ import dbConnect from "@/lib/db/connection";
 import Blog from "@/models/Blog";
 import { createPaginationMeta } from "@/lib/utils/response";
 import { deriveContent } from "./content";
+import { isValidSlug } from "./slug";
 import {
   PUBLIC_LIST_PROJECTION,
   toPublicPost,
@@ -93,11 +94,25 @@ async function listPublished(opts: ListOptions): Promise<PublicListResult> {
   };
 }
 
-export const getPublishedPosts = unstable_cache(
+const getPublishedPostsCached = unstable_cache(
   async (opts: ListOptions) => listPublished(opts),
   ["blog-list"],
   { tags: [BLOG_TAG], revalidate: LIST_REVALIDATE }
 );
+
+/**
+ * Cached for the small, bounded key space (pages, real category/tag slugs).
+ * Free-text search and non-slug filters bypass the cache so arbitrary visitor
+ * input can't mint unlimited cache entries.
+ */
+export function getPublishedPosts(opts: ListOptions) {
+  const cacheable =
+    !opts.q &&
+    (!opts.category || isValidSlug(opts.category)) &&
+    (!opts.tag || isValidSlug(opts.tag)) &&
+    (opts.page ?? 1) <= 50;
+  return cacheable ? getPublishedPostsCached(opts) : listPublished(opts);
+}
 
 export const getFeaturedPosts = unstable_cache(
   async (limit = 3): Promise<PublicPostSummary[]> => {
@@ -133,6 +148,8 @@ async function lookupSlug(slug: string): Promise<SlugLookup> {
 
 /** Cached per slug so a single post's revalidation doesn't thrash the list cache. */
 export function getPostBySlug(slug: string): Promise<SlugLookup> {
+  // Never mint a cache entry (or hit the DB) for input that can't be a slug.
+  if (!isValidSlug(slug)) return Promise.resolve({ kind: "missing" });
   return unstable_cache(() => lookupSlug(slug), ["blog-post", slug], {
     tags: [BLOG_TAG, postTag(slug)],
     revalidate: POST_REVALIDATE,

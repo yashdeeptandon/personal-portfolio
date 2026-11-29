@@ -66,7 +66,7 @@ const QUERY = /* GraphQL */ `
       following {
         totalCount
       }
-      repositories(ownerAffiliations: OWNER, isFork: false) {
+      repositories(ownerAffiliations: OWNER, isFork: false, privacy: PUBLIC) {
         totalCount
       }
       contributionsCollection {
@@ -120,6 +120,7 @@ const QUERY = /* GraphQL */ `
             nameWithOwner
             url
             isFork
+            isPrivate
           }
         }
       }
@@ -134,10 +135,12 @@ export async function fetchGitHubGraphQL(
   const variables = {
     login: username,
     maxRepos: GITHUB_CONFIG.MAX_REPOS,
-    prsMergedQuery: `author:${username} is:pr is:merged`,
-    prsOpenedQuery: `author:${username} is:pr`,
-    issuesOpenedQuery: `author:${username} is:issue`,
-    ossQuery: `author:${username} is:pr -user:${username}`,
+    // Searches run with the owner's token: `is:public` keeps private/org repos
+    // (names and counts) out of data served on the public dashboard.
+    prsMergedQuery: `author:${username} is:pr is:merged is:public`,
+    prsOpenedQuery: `author:${username} is:pr is:public`,
+    issuesOpenedQuery: `author:${username} is:issue is:public`,
+    ossQuery: `author:${username} is:pr is:public -user:${username}`,
     maxOss: GITHUB_CONFIG.MAX_OSS_SEARCH_RESULTS,
   };
 

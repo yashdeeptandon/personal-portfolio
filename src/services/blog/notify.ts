@@ -26,23 +26,31 @@ export async function notifySubscribersOfPost(
     return { sent: 0, failed: 0, skipped: true };
   }
 
+  // Atomically claim the send before mailing anyone: only the caller whose
+  // update flips `notifiedAt` from unset proceeds, so the publish route and the
+  // scheduler (or two processes) racing on one post can't both blast the list.
+  // Claiming first also means a crash mid-way can't cause a second blast later.
+  const claim = await Blog.updateOne(
+    { _id: post._id, notifiedAt: null },
+    { $set: { notifiedAt: new Date(), pendingNotify: false } }
+  );
+  if (claim.modifiedCount !== 1) {
+    return { sent: 0, failed: 0, skipped: true };
+  }
+
   const subscribers = await Newsletter.find({ status: "active", "preferences.blogUpdates": true })
     .select("email name")
     .lean<SubscriberRow[]>();
 
   if (subscribers.length === 0) {
-    await Blog.updateOne({ _id: post._id }, { $set: { notifiedAt: new Date(), pendingNotify: false } });
     return { sent: 0, failed: 0, skipped: false };
   }
-
-  // Mark first so a crash mid-way can't cause a second blast later.
-  await Blog.updateOne({ _id: post._id }, { $set: { notifiedAt: new Date(), pendingNotify: false } });
 
   let sent = 0;
   let failed = 0;
   for (const sub of subscribers) {
     try {
-      await sendBlogNotification({
+      const result = await sendBlogNotification({
         to: sub.email,
         blogPost: {
           title: post.title,
@@ -55,6 +63,8 @@ export async function notifySubscribersOfPost(
         },
         subscriber: { name: sub.name, subscriberId: String(sub._id) },
       });
+      // The provider reports failures in the result rather than throwing.
+      if (result && result.success === false) throw new Error(result.error || "send failed");
       sent += 1;
     } catch (error) {
       failed += 1;

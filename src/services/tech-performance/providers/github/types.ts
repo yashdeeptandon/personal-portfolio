@@ -61,7 +61,7 @@ export interface GitHubGraphQLResponse {
     issuesOpened: { issueCount: number };
     ossContribRepos: {
       nodes: Array<{
-        repository: { nameWithOwner: string; url: string; isFork: boolean };
+        repository: { nameWithOwner: string; url: string; isFork: boolean; isPrivate?: boolean };
       }>;
     };
   };

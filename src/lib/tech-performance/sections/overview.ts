@@ -36,15 +36,15 @@ export async function getOverviewSection(period: TechPeriod) {
   const [prsMergedRecent, commitsRecent, projectsShipped] = await Promise.all([
     useAllTimeFallback
       ? Promise.resolve(null)
-      : ActivityEvent.countDocuments({
+      : ActivityEvent.countDocuments({ visibility: "public",
           ...eventFilter,
           type: "pull_request",
           "metadata.action": "merged",
         }),
     useAllTimeFallback
       ? Promise.resolve(null)
-      : ActivityEvent.countDocuments({ ...eventFilter, type: "commit" }),
-    ActivityEvent.countDocuments({
+      : ActivityEvent.countDocuments({ visibility: "public", ...eventFilter, type: "commit" }),
+    ActivityEvent.countDocuments({ visibility: "public",
       provider: "projects",
       type: "milestone",
       title: { $regex: "^Shipped " },

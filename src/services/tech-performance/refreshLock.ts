@@ -1,4 +1,5 @@
 import { logError } from "@/lib/utils/logger";
+import { MIN_REFRESH_INTERVAL_MS } from "@/lib/tech-performance/constants";
 
 /**
  * In-memory per-provider refresh lock.
@@ -15,6 +16,14 @@ import { logError } from "@/lib/utils/logger";
 
 const inFlight = new Map<string, Promise<void>>();
 
+/**
+ * Minimum gap between automatic (visitor- or ticker-triggered) refreshes of one
+ * provider. The DB-side staleness check can't throttle a provider whose sync
+ * fails before any snapshot exists, so without this an anonymous visitor could
+ * start back-to-back upstream fetches. Admin refreshes pass `force`.
+ */
+const lastStart = new Map<string, number>();
+
 export function isRefreshing(providerId: string): boolean {
   return inFlight.has(providerId);
 }
@@ -28,9 +37,15 @@ export function isRefreshing(providerId: string): boolean {
  */
 export function withProviderLock(
   providerId: string,
-  fn: () => Promise<void>
+  fn: () => Promise<void>,
+  opts: { force?: boolean } = {}
 ): void {
   if (inFlight.has(providerId)) return;
+  const now = Date.now();
+  if (!opts.force && now - (lastStart.get(providerId) ?? 0) < MIN_REFRESH_INTERVAL_MS) {
+    return;
+  }
+  lastStart.set(providerId, now);
 
   const promise = fn()
     .catch((error) =>

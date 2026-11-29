@@ -23,11 +23,27 @@ export async function publishDueScheduledPosts(now = new Date()): Promise<string
 
   for (const doc of due) {
     try {
-      doc.status = "published";
-      doc.publishedAt = doc.scheduledFor ?? now;
+      const publishedAt = doc.scheduledFor ?? now;
       const shouldNotify = doc.pendingNotify;
-      doc.pendingNotify = false;
-      await doc.save();
+      // Conditional flip: if the admin unpublished or rescheduled the post
+      // after the find() above, this matches nothing and the post stays put.
+      // (Mirrors the pre-save hook's publish side-effects.)
+      const res = await Blog.updateOne(
+        { _id: doc._id, status: "scheduled", scheduledFor: { $lte: now } },
+        {
+          $set: {
+            status: "published",
+            publishedAt,
+            slugLocked: true,
+            pendingNotify: false,
+            version: (doc.version ?? 0) + 1,
+          },
+          $unset: { scheduledFor: "" },
+        }
+      );
+      if (res.modifiedCount !== 1) continue;
+      doc.status = "published";
+      doc.publishedAt = publishedAt;
       flipped.push(doc.slug);
       if (shouldNotify) notifyInBackground(doc);
     } catch (error) {

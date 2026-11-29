@@ -204,7 +204,9 @@ async function fetchSnapshot(): Promise<ProviderSnapshotResult> {
       .filter((g) => g.is_enabled !== false)
       .map((g) => ({
         id: g.id,
-        title: g.title,
+        // Goals scoped to projects get a generic title so private project names
+        // never reach the public dashboard.
+        title: g.projects?.length ? "Coding goal" : g.title,
         status: g.status,
         targetSeconds: g.seconds,
         periods: (g.chart_data ?? []).slice(-8).map((c) => ({
@@ -276,7 +278,9 @@ async function fetchSnapshot(): Promise<ProviderSnapshotResult> {
           data: {
             languages: toBreakdownEntries(breakdown.data.languages),
             editors: toBreakdownEntries(breakdown.data.editors),
-            projects: toBreakdownEntries(breakdown.data.projects),
+            // Project names are never stored: they can name private/work projects
+            // and this snapshot is served publicly. (Still used above to filter deps.)
+            projects: [],
             categories: toBreakdownEntries(breakdown.data.categories),
             dependencies: toBreakdownEntries(publicDeps),
           },

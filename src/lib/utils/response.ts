@@ -249,18 +249,25 @@ export function createPaginationMeta(
 }
 
 /**
- * Extract client IP address from request
+ * Extract the client IP address from a request.
+ *
+ * Only proxy-set values are trusted. nginx overwrites `X-Real-IP` with
+ * `$remote_addr`, and *appends* `$remote_addr` to any client-supplied
+ * `X-Forwarded-For`, so the left-most XFF entry is attacker-controlled while
+ * the right-most one was written by our proxy. Never use the first XFF entry
+ * (or client-settable headers like `X-Client-IP`) for rate limiting.
  */
 export function getClientIP(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  const realIP = request.headers.get("x-real-ip");
-  const clientIP = request.headers.get("x-client-ip");
+  const realIP = request.headers.get("x-real-ip")?.trim();
+  if (realIP) return realIP;
 
+  const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) {
-    return forwarded.split(",")[0].trim();
+    const parts = forwarded.split(",").map((p) => p.trim()).filter(Boolean);
+    if (parts.length) return parts[parts.length - 1];
   }
 
-  return realIP || clientIP || "unknown";
+  return "unknown";
 }
 
 /**

@@ -35,7 +35,7 @@ export const POST = withAdminAuth(async (request: NextRequest) => {
     : getProviderIds();
 
   for (const id of targets) {
-    withProviderLock(id, () => syncProvider(id));
+    withProviderLock(id, () => syncProvider(id), { force: true });
   }
 
   return successResponse(

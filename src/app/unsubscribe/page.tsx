@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, RotateCcw } from "lucide-react";
@@ -19,52 +19,45 @@ import { buttonVariants } from "@/components/ui/button";
 
 function UnsubscribeContent() {
   const searchParams = useSearchParams();
-  const [status, setStatus] = useState<"loading" | "success" | "error" | "already">("loading");
-  const [message, setMessage] = useState("");
+  const token = searchParams.get("token");
+  const [status, setStatus] = useState<"confirm" | "loading" | "success" | "error">(
+    token ? "confirm" : "error"
+  );
+  const [message, setMessage] = useState(
+    token ? "" : "This unsubscribe link is invalid or incomplete. Please use the link from your most recent email."
+  );
 
-  useEffect(() => {
-    const unsubscribe = async () => {
-      const subscriberId = searchParams.get("id");
-      const email = searchParams.get("email");
-
-      if (!subscriberId && !email) {
+  // Unsubscribing is an explicit POST on button press, never on page load,
+  // so mail scanners and link prefetchers can't unsubscribe anyone.
+  const unsubscribe = async () => {
+    setStatus("loading");
+    try {
+      const response = await fetch("/api/newsletter/unsubscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setStatus("success");
+        setMessage(data.data?.message || data.message);
+      } else {
         setStatus("error");
-        setMessage("Invalid unsubscribe link. Missing required parameters.");
-        return;
+        setMessage(data.error || data.message || "Failed to unsubscribe. Please try again.");
       }
-
-      try {
-        const params = new URLSearchParams();
-        if (subscriberId) params.append("id", subscriberId);
-        if (email) params.append("email", email);
-
-        const response = await fetch(`/api/newsletter/unsubscribe?${params.toString()}`);
-        const data = await response.json();
-
-        if (response.ok) {
-          if (data.data?.status === "unsubscribed") {
-            if (data.message?.includes("already")) {
-              setStatus("already");
-            } else {
-              setStatus("success");
-            }
-            setMessage(data.data.message || data.message);
-          }
-        } else {
-          setStatus("error");
-          setMessage(data.message || "Failed to unsubscribe. Please try again.");
-        }
-      } catch (error) {
-        console.error("Unsubscribe error:", error);
-        setStatus("error");
-        setMessage("An unexpected error occurred. Please try again later.");
-      }
-    };
-
-    unsubscribe();
-  }, [searchParams]);
+    } catch (error) {
+      console.error("Unsubscribe error:", error);
+      setStatus("error");
+      setMessage("An unexpected error occurred. Please try again later.");
+    }
+  };
 
   const view = {
+    confirm: {
+      kind: "info" as const,
+      title: "Unsubscribe?",
+      text: "Confirm below to stop receiving newsletter emails.",
+    },
     loading: {
       kind: "loading" as const,
       title: "Processing...",
@@ -72,13 +65,8 @@ function UnsubscribeContent() {
     },
     success: {
       kind: "success" as const,
-      title: "Successfully Unsubscribed",
-      text: message || "You have been successfully unsubscribed from our newsletter.",
-    },
-    already: {
-      kind: "info" as const,
-      title: "Already Unsubscribed",
-      text: message || "You are already unsubscribed from our newsletter.",
+      title: "Unsubscribed",
+      text: message || "You have been unsubscribed from the newsletter.",
     },
     error: {
       kind: "error" as const,
@@ -93,15 +81,25 @@ function UnsubscribeContent() {
 
       {/* Action Buttons */}
       <div className="mt-10 flex flex-col gap-3 sm:flex-row">
-        <Link href="/" className={buttonVariants({ variant: "cta", size: "cta" })}>
+        {status === "confirm" && (
+          <button
+            type="button"
+            onClick={unsubscribe}
+            className={buttonVariants({ variant: "cta", size: "cta" })}
+          >
+            Confirm unsubscribe
+          </button>
+        )}
+
+        <Link href="/" className={buttonVariants({ variant: status === "confirm" ? "solid" : "cta", size: "cta" })}>
           <ArrowLeft aria-hidden />
           Return to Homepage
         </Link>
 
-        {status === "error" && (
+        {status === "error" && token && (
           <button
             type="button"
-            onClick={() => window.location.reload()}
+            onClick={unsubscribe}
             className={buttonVariants({ variant: "solid", size: "cta" })}
           >
             <RotateCcw aria-hidden />

@@ -4,109 +4,48 @@ import Newsletter from "@/models/Newsletter";
 import {
   successResponse,
   errorResponse,
-  notFoundResponse,
   validationErrorResponse,
   withErrorHandling,
 } from "@/lib/utils/response";
 import { API_MESSAGES } from "@/lib/utils/constants";
+import { verifyUnsubscribeToken } from "@/lib/newsletter/unsubscribeToken";
 
-// GET /api/newsletter/unsubscribe - Unsubscribe from newsletter (public)
-export const GET = withErrorHandling(async (request: NextRequest | Request) => {
-  const nextRequest = request as NextRequest;
-  await dbConnect();
+const DONE = {
+  message: "You have been unsubscribed from the newsletter.",
+  status: "unsubscribed",
+} as const;
 
-  const { searchParams } = new URL(nextRequest.url);
-  const subscriberId = searchParams.get("id");
-  const email = searchParams.get("email");
+// POST /api/newsletter/unsubscribe - Unsubscribe via a signed link token (public)
+//
+// Only a server-issued HMAC token authorizes the change; a bare email or
+// subscriber id is rejected. The response is identical whether or not the
+// subscriber still exists or was already unsubscribed, so it reveals nothing
+// about list membership. There is deliberately no GET: mail scanners and link
+// prefetchers must not be able to unsubscribe people by following a link.
+export const POST = withErrorHandling(async (request: NextRequest | Request) => {
+  let body: unknown;
+  try {
+    body = await (request as NextRequest).json();
+  } catch {
+    return validationErrorResponse("Invalid request", "Body must be JSON");
+  }
 
-  if (!subscriberId && !email) {
+  const token = (body as { token?: unknown } | null)?.token;
+  const subscriberId = verifyUnsubscribeToken(token);
+  if (!subscriberId) {
     return validationErrorResponse(
-      "Missing required parameter",
-      "Either subscriber ID or email is required"
+      "Invalid unsubscribe link",
+      "This unsubscribe link is invalid or incomplete."
     );
   }
 
-  try {
-    let subscriber;
-
-    if (subscriberId) {
-      subscriber = await Newsletter.findById(subscriberId);
-    } else if (email) {
-      subscriber = await Newsletter.findOne({ email: email.toLowerCase() });
-    }
-
-    if (!subscriber) {
-      return notFoundResponse("Subscriber not found");
-    }
-
-    if (subscriber.status === "unsubscribed") {
-      return successResponse("Already unsubscribed", {
-        message: "You are already unsubscribed from our newsletter.",
-        status: "unsubscribed"
-      });
-    }
-
-    // Unsubscribe the user
-    subscriber.status = "unsubscribed";
-    subscriber.unsubscribedAt = new Date();
-    await subscriber.save();
-
-    return successResponse("Successfully unsubscribed", {
-      message: "You have been successfully unsubscribed from our newsletter.",
-      status: "unsubscribed"
-    });
-
-  } catch (error) {
-    console.error("Error unsubscribing from newsletter:", error);
-    return errorResponse(API_MESSAGES.INTERNAL_ERROR);
-  }
-});
-
-// POST /api/newsletter/unsubscribe - Unsubscribe from newsletter (public)
-export const POST = withErrorHandling(async (request: NextRequest | Request) => {
-  const nextRequest = request as NextRequest;
   await dbConnect();
-
   try {
-    const body = await nextRequest.json();
-    const { subscriberId, email } = body;
-
-    if (!subscriberId && !email) {
-      return validationErrorResponse(
-        "Missing required parameter",
-        "Either subscriber ID or email is required"
-      );
-    }
-
-    let subscriber;
-
-    if (subscriberId) {
-      subscriber = await Newsletter.findById(subscriberId);
-    } else if (email) {
-      subscriber = await Newsletter.findOne({ email: email.toLowerCase() });
-    }
-
-    if (!subscriber) {
-      return notFoundResponse("Subscriber not found");
-    }
-
-    if (subscriber.status === "unsubscribed") {
-      return successResponse("Already unsubscribed", {
-        message: "You are already unsubscribed from our newsletter.",
-        status: "unsubscribed"
-      });
-    }
-
-    // Unsubscribe the user
-    subscriber.status = "unsubscribed";
-    subscriber.unsubscribedAt = new Date();
-    await subscriber.save();
-
-    return successResponse("Successfully unsubscribed", {
-      message: "You have been successfully unsubscribed from our newsletter.",
-      status: "unsubscribed"
-    });
-
+    await Newsletter.updateOne(
+      { _id: subscriberId, status: { $ne: "unsubscribed" } },
+      { $set: { status: "unsubscribed", unsubscribedAt: new Date() } }
+    );
+    return successResponse("Unsubscribed", DONE);
   } catch (error) {
     console.error("Error unsubscribing from newsletter:", error);
     return errorResponse(API_MESSAGES.INTERNAL_ERROR);

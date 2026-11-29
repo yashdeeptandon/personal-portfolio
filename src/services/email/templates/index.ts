@@ -60,7 +60,8 @@ export async function generateContactNotificationTemplate(
 export async function generateContactConfirmationTemplate(
   params: ContactConfirmationParams
 ): Promise<EmailTemplate> {
-  const subject = `Thank you for contacting me, ${params.contactData.name}!`;
+  // Fixed subject: never put visitor-supplied text in mail sent to an unverified address.
+  const subject = "Thanks for getting in touch";
   return renderTemplate(subject, React.createElement(ContactConfirmationEmail, params));
 }
 
@@ -80,7 +81,8 @@ export async function generateContactReplyTemplate(
 export async function generateNewsletterWelcomeTemplate(
   params: NewsletterWelcomeParams
 ): Promise<EmailTemplate> {
-  const subject = `Welcome to my newsletter, ${params.name || "there"}! 🎉`;
+  // Fixed subject: never put visitor-supplied text in mail sent to an unverified address.
+  const subject = "Welcome to my newsletter 🎉";
   return renderTemplate(subject, React.createElement(NewsletterWelcomeEmail, params));
 }
 

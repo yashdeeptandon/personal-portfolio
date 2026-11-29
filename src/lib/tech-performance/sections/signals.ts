@@ -46,31 +46,31 @@ export async function getSignalsSection() {
     contributionsSnapshot,
     wakatimeSnapshot,
   ] = await Promise.all([
-    ActivityEvent.countDocuments({ provider: "github", type: "commit", timestamp: { $gte: since30 } }),
-    ActivityEvent.countDocuments({
+    ActivityEvent.countDocuments({ visibility: "public", provider: "github", type: "commit", timestamp: { $gte: since30 } }),
+    ActivityEvent.countDocuments({ visibility: "public",
       provider: "github",
       type: "pull_request",
       "metadata.action": "merged",
       timestamp: { $gte: since30 },
     }),
-    ActivityEvent.countDocuments({
+    ActivityEvent.countDocuments({ visibility: "public",
       provider: "github",
       type: "pull_request",
       "metadata.action": "opened",
       timestamp: { $gte: since30 },
     }),
-    ActivityEvent.countDocuments({
+    ActivityEvent.countDocuments({ visibility: "public",
       provider: "github",
       type: "issue",
       "metadata.action": "closed",
       timestamp: { $gte: since30 },
     }),
-    ActivityEvent.countDocuments({ provider: "github", type: "release", timestamp: { $gte: since30 } }),
-    ActivityEvent.find({ provider: "github", type: "commit", timestamp: { $gte: since90 } })
+    ActivityEvent.countDocuments({ visibility: "public", provider: "github", type: "release", timestamp: { $gte: since30 } }),
+    ActivityEvent.find({ visibility: "public", provider: "github", type: "commit", timestamp: { $gte: since90 } })
       .select("title")
       .limit(300)
       .lean(),
-    ActivityEvent.find({ provider: "manual", timestamp: { $gte: since90 } })
+    ActivityEvent.find({ visibility: "public", provider: "manual", timestamp: { $gte: since90 } })
       .sort({ timestamp: -1 })
       .limit(10)
       .lean(),

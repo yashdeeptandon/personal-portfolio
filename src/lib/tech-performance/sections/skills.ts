@@ -19,7 +19,7 @@ async function getLanguageTrends(
   const since = new Date();
   since.setDate(since.getDate() - TREND_WEEKS * 7);
 
-  const events = await ActivityEvent.find({
+  const events = await ActivityEvent.find({ visibility: "public",
     provider: "wakatime",
     type: "coding_session",
     timestamp: { $gte: since },
