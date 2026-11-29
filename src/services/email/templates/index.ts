@@ -13,6 +13,7 @@ import { ContactNotificationEmail } from "./ContactNotificationEmail";
 import { ContactConfirmationEmail } from "./ContactConfirmationEmail";
 import { ContactReplyEmail } from "./ContactReplyEmail";
 import { NewsletterWelcomeEmail } from "./NewsletterWelcomeEmail";
+import { NewsletterConfirmEmail } from "./NewsletterConfirmEmail";
 import { BlogNotificationEmail } from "./BlogNotificationEmail";
 import { truncateText } from "../config";
 import {
@@ -20,6 +21,7 @@ import {
   ContactConfirmationParams,
   ContactReplyParams,
   NewsletterWelcomeParams,
+  NewsletterConfirmParams,
   BlogNotificationParams,
   EmailTemplate,
   EmailTemplateType,
@@ -31,6 +33,7 @@ export { ContactNotificationEmail } from "./ContactNotificationEmail";
 export { ContactConfirmationEmail } from "./ContactConfirmationEmail";
 export { ContactReplyEmail } from "./ContactReplyEmail";
 export { NewsletterWelcomeEmail } from "./NewsletterWelcomeEmail";
+export { NewsletterConfirmEmail } from "./NewsletterConfirmEmail";
 export { BlogNotificationEmail } from "./BlogNotificationEmail";
 
 async function renderTemplate(
@@ -73,6 +76,17 @@ export async function generateContactReplyTemplate(
 ): Promise<EmailTemplate> {
   const subject = `Re: ${params.originalSubject}`;
   return renderTemplate(subject, React.createElement(ContactReplyEmail, params));
+}
+
+/**
+ * Generate the double opt-in confirmation email
+ */
+export async function generateNewsletterConfirmTemplate(
+  params: NewsletterConfirmParams
+): Promise<EmailTemplate> {
+  // Fixed subject and no visitor-supplied text: this goes to an unverified address.
+  const subject = "Confirm your newsletter subscription";
+  return renderTemplate(subject, React.createElement(NewsletterConfirmEmail, params));
 }
 
 /**

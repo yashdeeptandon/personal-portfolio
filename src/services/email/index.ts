@@ -10,6 +10,7 @@ export {
   sendContactNotification,
   sendContactConfirmation,
   sendNewsletterWelcome,
+  sendNewsletterConfirmation,
   sendBlogNotification,
   sendGenericEmail,
   sendEmail,
@@ -25,6 +26,7 @@ export type {
   ContactNotificationParams,
   ContactConfirmationParams,
   NewsletterWelcomeParams,
+  NewsletterConfirmParams,
   BlogNotificationParams,
   GenericEmailParams,
   EmailTemplateType,
@@ -45,6 +47,7 @@ export {
   sanitizeEmailContent,
   formatEmailAddress,
   generateUnsubscribeUrl,
+  generateConfirmUrl,
   formatEmailDate,
   truncateText
 } from './config';
@@ -54,6 +57,7 @@ export {
   generateContactNotificationTemplate,
   generateContactConfirmationTemplate,
   generateNewsletterWelcomeTemplate,
+  generateNewsletterConfirmTemplate,
   generateBlogNotificationTemplate,
   generateEmailTemplate,
   getTemplateGenerator,

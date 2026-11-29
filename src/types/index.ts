@@ -128,7 +128,7 @@ export interface INewsletter extends Omit<Document, '_id'> {
   _id: string;
   email: string;
   name?: string;
-  status: "active" | "unsubscribed" | "bounced";
+  status: "pending" | "active" | "unsubscribed" | "bounced";
   source: "website" | "blog" | "social" | "referral";
   preferences: {
     blogUpdates: boolean;
@@ -137,6 +137,7 @@ export interface INewsletter extends Omit<Document, '_id'> {
   };
   subscribedAt: Date;
   unsubscribedAt?: Date;
+  confirmedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

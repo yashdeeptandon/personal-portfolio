@@ -19,7 +19,7 @@ interface Newsletter {
   _id: string;
   email: string;
   name?: string;
-  status: "active" | "unsubscribed" | "bounced";
+  status: "pending" | "active" | "unsubscribed" | "bounced";
   source: "website" | "blog" | "social" | "referral";
   preferences: {
     blogUpdates: boolean;
@@ -42,6 +42,7 @@ interface PaginationMeta {
 }
 
 const STATUS_BADGE: Record<string, BadgeVariant> = {
+  pending: "neutral",
   active: "success",
   unsubscribed: "neutral",
   bounced: "warning",
@@ -207,6 +208,7 @@ const NewsletterManagement = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Status</SelectItem>
+                <SelectItem value="pending">Pending confirmation</SelectItem>
                 <SelectItem value="active">Active</SelectItem>
                 <SelectItem value="unsubscribed">Unsubscribed</SelectItem>
                 <SelectItem value="bounced">Bounced</SelectItem>

@@ -14,6 +14,7 @@ import {
   ContactConfirmationParams,
   ContactReplyParams,
   NewsletterWelcomeParams,
+  NewsletterConfirmParams,
   BlogNotificationParams,
   GenericEmailParams,
 } from "./types";
@@ -28,6 +29,7 @@ import {
   generateContactConfirmationTemplate,
   generateContactReplyTemplate,
   generateNewsletterWelcomeTemplate,
+  generateNewsletterConfirmTemplate,
   generateBlogNotificationTemplate,
 } from "./templates";
 import { logError, logSuccess } from "@/lib/utils/logger";
@@ -235,6 +237,30 @@ export async function sendNewsletterWelcome(
 }
 
 /**
+ * Send the double opt-in confirmation email
+ */
+export async function sendNewsletterConfirmation(
+  params: NewsletterConfirmParams
+): Promise<EmailResponse> {
+  try {
+    const template = await generateNewsletterConfirmTemplate(params);
+    return await sendEmail({
+      to: params.to,
+      subject: template.subject,
+      html: template.html,
+      text: template.text,
+    });
+  } catch (error) {
+    logError(error, { context: "sendNewsletterConfirmation" });
+    throw new EmailServiceError(
+      `Failed to send newsletter confirmation: ${
+        error instanceof Error ? error.message : "Unknown error"
+      }`
+    );
+  }
+}
+
+/**
  * Send blog notification email
  */
 export async function sendBlogNotification(
@@ -298,6 +324,7 @@ export const emailService = {
   sendContactConfirmation,
   sendContactReply,
   sendNewsletterWelcome,
+  sendNewsletterConfirmation,
   sendBlogNotification,
   sendGenericEmail,
   sendEmail,

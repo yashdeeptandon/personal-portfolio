@@ -232,8 +232,8 @@ const Newsletter = () => {
 
             {/* Status Messages */}
             {submitStatus === "success" && (
-              <StatusMessage kind="success" title="Subscribed">
-                Thank you for subscribing! Check your email for a welcome message.
+              <StatusMessage kind="success" title="Check your inbox">
+                Almost there! Click the confirmation link we just emailed you to finish subscribing.
               </StatusMessage>
             )}
 

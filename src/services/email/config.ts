@@ -6,7 +6,7 @@
  */
 
 import { EmailConfig, EmailValidationResult } from './types';
-import { createUnsubscribeToken } from '@/lib/newsletter/unsubscribeToken';
+import { createConfirmToken, createUnsubscribeToken } from '@/lib/newsletter/unsubscribeToken';
 
 // Email template constants (matching existing EMAIL_TEMPLATES in constants.ts)
 export const EMAIL_TEMPLATES = {
@@ -155,6 +155,14 @@ export function generateUnsubscribeUrl(subscriberId: string, baseUrl?: string): 
   const base = baseUrl || process.env.NEXTAUTH_URL || 'http://localhost:3000';
   // Signed token: only server-issued links can unsubscribe a subscriber.
   return `${base}/unsubscribe?token=${encodeURIComponent(createUnsubscribeToken(subscriberId))}`;
+}
+
+/**
+ * Generate the double opt-in confirmation URL (signed, expires in 7 days).
+ */
+export function generateConfirmUrl(subscriberId: string, baseUrl?: string): string {
+  const base = baseUrl || process.env.NEXTAUTH_URL || 'http://localhost:3000';
+  return `${base}/newsletter/confirm?token=${encodeURIComponent(createConfirmToken(subscriberId))}`;
 }
 
 /**
