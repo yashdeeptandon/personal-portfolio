@@ -17,8 +17,10 @@ const NewsletterSchema = new Schema<INewsletter>({
   },
   status: {
     type: String,
-    enum: ['active', 'unsubscribed', 'bounced'],
-    default: 'active'
+    // 'pending' = signed up but hasn't clicked the confirmation link yet
+    // (double opt-in). Only 'active' subscribers are ever emailed content.
+    enum: ['pending', 'active', 'unsubscribed', 'bounced'],
+    default: 'pending'
   },
   source: {
     type: String,
@@ -46,6 +48,10 @@ const NewsletterSchema = new Schema<INewsletter>({
   unsubscribedAt: {
     type: Date,
     default: null
+  },
+  confirmedAt: {
+    type: Date,
+    default: null
   }
 }, {
   timestamps: true,
@@ -61,6 +67,12 @@ NewsletterSchema.index({ subscribedAt: -1 });
 NewsletterSchema.index({ 'preferences.blogUpdates': 1 });
 NewsletterSchema.index({ 'preferences.projectUpdates': 1 });
 NewsletterSchema.index({ 'preferences.newsletter': 1 });
+// Signups that are never confirmed are deleted after 30 days. Only brand-new
+// `pending` records match; confirmed or unsubscribed subscribers are kept.
+NewsletterSchema.index(
+  { createdAt: 1 },
+  { expireAfterSeconds: 30 * 24 * 60 * 60, partialFilterExpression: { status: 'pending' } }
+);
 
 // Virtual for display name
 NewsletterSchema.virtual('displayName').get(function() {

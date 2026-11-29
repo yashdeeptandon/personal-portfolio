@@ -9,24 +9,34 @@
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { sendNewsletterWelcome, sendContactNotification, sendContactConfirmation } = vi.hoisted(() => ({
+const { sendNewsletterWelcome, sendNewsletterConfirmation, sendContactNotification, sendContactConfirmation } =
+  vi.hoisted(() => ({
   sendNewsletterWelcome: vi.fn(),
+  sendNewsletterConfirmation: vi.fn(),
   sendContactNotification: vi.fn(),
   sendContactConfirmation: vi.fn(),
 }));
 vi.mock("@/services/email", () => ({
-  emailService: { sendNewsletterWelcome, sendContactNotification, sendContactConfirmation },
+  emailService: { sendNewsletterWelcome, sendNewsletterConfirmation, sendContactNotification, sendContactConfirmation },
 }));
 
 import { asAnonymous } from "./helpers/auth";
 import { clearTestDb, startTestDb, stopTestDb } from "./helpers/db";
 import { makeRequest, json } from "./helpers/request";
 import Newsletter from "@/models/Newsletter";
-import { createUnsubscribeToken, verifyUnsubscribeToken } from "@/lib/newsletter/unsubscribeToken";
+import {
+  createConfirmToken,
+  createUnsubscribeToken,
+  verifyConfirmToken,
+  verifyUnsubscribeToken,
+  CONFIRM_TOKEN_TTL_SECONDS,
+} from "@/lib/newsletter/unsubscribeToken";
 import { getClientIP } from "@/lib/utils/response";
 import { generateUnsubscribeUrl } from "@/services/email/config";
 import * as unsubscribeRoute from "@/app/api/newsletter/unsubscribe/route";
 import { POST as subscribePOST } from "@/app/api/newsletter/route";
+import { POST as confirmPOST } from "@/app/api/newsletter/confirm/route";
+import { generateConfirmUrl } from "@/services/email/config";
 import { POST as contactPOST } from "@/app/api/contact/route";
 import { resetAutoMailThrottle } from "@/lib/email/autoMailThrottle";
 
@@ -39,7 +49,7 @@ afterEach(clearTestDb);
 beforeEach(async () => {
   asAnonymous();
   vi.clearAllMocks();
-  for (const m of [sendNewsletterWelcome, sendContactNotification, sendContactConfirmation]) {
+  for (const m of [sendNewsletterWelcome, sendNewsletterConfirmation, sendContactNotification, sendContactConfirmation]) {
     m.mockResolvedValue({ success: true });
   }
   await resetAutoMailThrottle();
@@ -180,14 +190,12 @@ describe("mail to visitor-supplied addresses", () => {
     expect(await Newsletter.countDocuments({ email: "new@example.com" })).toBe(1);
   });
 
-  it("throttles welcome mail per recipient even across many IPs", async () => {
+  it("throttles confirmation mail per recipient even across many IPs", async () => {
     const victim = "victim@example.com";
-    for (let i = 0; i < 5; i++) {
-      await subscribe({ email: victim, name: "Click https://evil.example" });
-      await Newsletter.updateOne({ email: victim }, { $set: { status: "unsubscribed" } });
-    }
-    const toVictim = sendNewsletterWelcome.mock.calls.filter(([p]) => p.to === victim);
+    for (let i = 0; i < 5; i++) await subscribe({ email: victim, name: "Click https://evil.example" });
+    const toVictim = sendNewsletterConfirmation.mock.calls.filter(([p]) => p.to === victim);
     expect(toVictim.length).toBe(2);
+    expect(sendNewsletterWelcome).not.toHaveBeenCalled();
   });
 
   it("rate-limits subscribe attempts per client IP", async () => {
@@ -231,5 +239,95 @@ describe("mail to visitor-supplied addresses", () => {
       submissionId: "1",
     } as never);
     expect(confirm.subject).not.toContain("evil");
+  });
+});
+
+describe("double opt-in", () => {
+  const subscribe = (body: Record<string, unknown>) =>
+    subscribePOST(makeRequest("/api/newsletter", { method: "POST", body, headers: { "x-real-ip": freshIp() } }));
+  const confirm = (body: unknown) =>
+    confirmPOST(makeRequest("/api/newsletter/confirm", { method: "POST", body }));
+
+  it("signup creates a pending subscriber and sends only a confirmation email", async () => {
+    await subscribe({ email: "doi-1@example.com", name: "New" });
+    const doc = await Newsletter.findOne({ email: "doi-1@example.com" }).lean<{ status: string; _id: unknown }>();
+    expect(doc?.status).toBe("pending");
+    expect(sendNewsletterConfirmation).toHaveBeenCalledTimes(1);
+    expect(sendNewsletterConfirmation.mock.calls[0][0]).toMatchObject({
+      to: "doi-1@example.com",
+      subscriberId: String(doc?._id),
+    });
+    expect(sendNewsletterWelcome).not.toHaveBeenCalled();
+  });
+
+  it("pending subscribers are not emailed blog posts", async () => {
+    const { countBlogSubscribers } = await import("@/services/blog/notify");
+    await subscribe({ email: "pending@example.com" });
+    expect(await countBlogSubscribers()).toBe(0);
+  });
+
+  it("the signed link activates the subscriber and sends the welcome once", async () => {
+    await subscribe({ email: "doi-2@example.com" });
+    const { subscriberId } = sendNewsletterConfirmation.mock.calls[0][0];
+    const token = createConfirmToken(subscriberId);
+
+    const [r1, r2] = await Promise.all([confirm({ token }), confirm({ token })]);
+    expect(r1.status).toBe(200);
+    expect(r2.status).toBe(200);
+
+    const doc = await Newsletter.findById(subscriberId).lean<{ status: string; confirmedAt: Date }>();
+    expect(doc?.status).toBe("active");
+    expect(doc?.confirmedAt).toBeTruthy();
+    expect(sendNewsletterWelcome).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejects forged, expired, wrong-purpose and operator-object tokens", async () => {
+    await subscribe({ email: "doi-3@example.com" });
+    const { subscriberId } = sendNewsletterConfirmation.mock.calls[0][0];
+    const longAgo = Date.now() - (CONFIRM_TOKEN_TTL_SECONDS + 60) * 1000;
+
+    for (const token of [
+      createConfirmToken(subscriberId, longAgo), // expired
+      createUnsubscribeToken(subscriberId), // wrong purpose
+      `${subscriberId}.9999999999.forged`,
+      subscriberId,
+      { $ne: null },
+    ]) {
+      expect((await confirm({ token })).status).toBe(422);
+    }
+    expect(await Newsletter.countDocuments({ status: "active" })).toBe(0);
+    expect(sendNewsletterWelcome).not.toHaveBeenCalled();
+  });
+
+  it("an anonymous signup never reactivates or alters an unsubscribed address", async () => {
+    await Newsletter.create({
+      email: "left@example.com",
+      status: "unsubscribed",
+      preferences: { blogUpdates: false, projectUpdates: false, newsletter: false },
+    });
+    await subscribe({ email: "left@example.com", preferences: { blogUpdates: true } });
+    const doc = await Newsletter.findOne({ email: "left@example.com" }).lean<{
+      status: string;
+      preferences: { blogUpdates: boolean };
+    }>();
+    expect(doc?.status).toBe("unsubscribed");
+    expect(doc?.preferences.blogUpdates).toBe(false);
+    // ...but the owner can opt back in via the emailed link.
+    expect(sendNewsletterConfirmation).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not resend confirmation to an already-active subscriber", async () => {
+    await Newsletter.create({ email: "here@example.com", status: "active" });
+    await subscribe({ email: "here@example.com" });
+    expect(sendNewsletterConfirmation).not.toHaveBeenCalled();
+  });
+
+  it("confirmation links are signed and expire", () => {
+    const id = "64b7f0c2a1b2c3d4e5f60718";
+    const url = new URL(generateConfirmUrl(id, "https://site.test"));
+    expect(url.pathname).toBe("/newsletter/confirm");
+    const token = url.searchParams.get("token");
+    expect(verifyConfirmToken(token)).toBe(id);
+    expect(verifyConfirmToken(token, Date.now() + (CONFIRM_TOKEN_TTL_SECONDS + 1) * 1000)).toBeNull();
   });
 });

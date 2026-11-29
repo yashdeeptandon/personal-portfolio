@@ -11,8 +11,24 @@ export interface IUser extends Omit<Document, '_id'> {
   role: "admin" | "user";
   isActive: boolean;
   lastLogin?: Date;
+  passwordChangedAt?: Date | null;
+  sessionVersion: number;
+  twoFactor?: IUserTwoFactor;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export type TwoFactorMethod = "email" | "totp";
+
+export interface IUserTwoFactor {
+  enabled: boolean;
+  method: TwoFactorMethod | null;
+  totpSecretEnc?: string | null;
+  totpLastStep?: number | null;
+  recoveryCodes?: { hash: string; usedAt: Date | null }[];
+  enabledAt?: Date | null;
+  methodChangedAt?: Date | null;
+  recoveryCodesGeneratedAt?: Date | null;
 }
 
 // Blog Types
@@ -128,7 +144,7 @@ export interface INewsletter extends Omit<Document, '_id'> {
   _id: string;
   email: string;
   name?: string;
-  status: "active" | "unsubscribed" | "bounced";
+  status: "pending" | "active" | "unsubscribed" | "bounced";
   source: "website" | "blog" | "social" | "referral";
   preferences: {
     blogUpdates: boolean;
@@ -137,6 +153,7 @@ export interface INewsletter extends Omit<Document, '_id'> {
   };
   subscribedAt: Date;
   unsubscribedAt?: Date;
+  confirmedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }

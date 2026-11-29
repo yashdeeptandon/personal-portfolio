@@ -102,14 +102,16 @@ const subscribeLimiter = new RateLimiterMemory({
 });
 
 const SUBSCRIBED_MESSAGE =
-  "Thanks for subscribing! If this address isn't already on the list, a welcome email is on its way.";
+  "Almost there! Check your inbox and click the confirmation link to finish subscribing.";
 
-// POST /api/newsletter - Subscribe to newsletter (public)
+// POST /api/newsletter - Subscribe to newsletter (public, double opt-in)
 //
-// The response is identical for new, existing and reactivated addresses so it
-// can't be used to test who is on the list, and welcome mail to the supplied
-// address is throttled per recipient (see allowAutoMail) so the endpoint can't
-// be used to mail-bomb a third party.
+// An anonymous request can only (a) create a `pending` subscriber or (b) send
+// a confirmation email to a non-active address. It never activates, updates or
+// reactivates anyone: that happens only when the address owner clicks the
+// signed link (POST /api/newsletter/confirm). The response is identical in
+// every case so it can't be used to test who is on the list, and confirmation
+// mail is throttled per recipient (see allowAutoMail).
 export const POST = withErrorHandling(
   async (request: NextRequest | Request) => {
     const nextRequest = request as NextRequest;
@@ -142,29 +144,22 @@ export const POST = withErrorHandling(
           message: SUBSCRIBED_MESSAGE,
         });
 
-      const sendWelcome = async (sub: {
-        email: string;
-        name?: string;
-        _id: { toString(): string };
-        preferences?: unknown;
-      }) => {
+      const sendConfirmation = async (sub: { email: string; _id: { toString(): string } }) => {
         if (!(await allowAutoMail(sub.email))) {
-          logSecurityEvent("newsletter_welcome_throttled", "low", { ipAddress });
+          logSecurityEvent("newsletter_confirmation_throttled", "low", { ipAddress });
           return;
         }
         try {
-          const result = await emailService.sendNewsletterWelcome({
+          const result = await emailService.sendNewsletterConfirmation({
             to: sub.email,
-            name: sub.name,
             subscriberId: sub._id.toString(),
-            preferences: sub.preferences as never,
           });
           if (!result.success) {
-            console.error("Failed to send welcome email:", result.error);
+            console.error("Failed to send confirmation email:", result.error);
           }
         } catch (emailError) {
           // Don't fail the request if email fails
-          console.error("Welcome email error:", emailError);
+          console.error("Confirmation email error:", emailError);
         }
       };
 
@@ -173,16 +168,10 @@ export const POST = withErrorHandling(
       });
 
       if (existingSubscriber) {
+        // Pending, unsubscribed or bounced: the owner must re-confirm. Their
+        // record is left untouched until they do.
         if (existingSubscriber.status !== "active") {
-          // Reactivate subscription
-          existingSubscriber.status = "active";
-          existingSubscriber.subscribedAt = new Date();
-          existingSubscriber.preferences = {
-            ...existingSubscriber.preferences,
-            ...value.preferences,
-          };
-          await existingSubscriber.save();
-          await sendWelcome(existingSubscriber);
+          await sendConfirmation(existingSubscriber);
         }
         return ok();
       }
@@ -193,6 +182,7 @@ export const POST = withErrorHandling(
       // Create new newsletter subscription
       const subscriber = new Newsletter({
         ...value,
+        status: "pending",
         ipAddress,
         userAgent,
       });
@@ -224,7 +214,7 @@ export const POST = withErrorHandling(
         console.error("Analytics error:", analyticsError);
       }
 
-      await sendWelcome(subscriber);
+      await sendConfirmation(subscriber);
       return ok();
     } catch (error) {
       console.error("Error creating newsletter subscription:", error);

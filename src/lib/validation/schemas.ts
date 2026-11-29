@@ -299,7 +299,7 @@ export const newsletterUpdateSchema = Joi.object({
     projectUpdates: Joi.boolean(),
     newsletter: Joi.boolean(),
   }),
-  status: Joi.string().valid("active", "unsubscribed", "bounced"),
+  status: Joi.string().valid("pending", "active", "unsubscribed", "bounced"),
 });
 
 // Query Validation Schemas

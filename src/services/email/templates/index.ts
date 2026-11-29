@@ -13,14 +13,18 @@ import { ContactNotificationEmail } from "./ContactNotificationEmail";
 import { ContactConfirmationEmail } from "./ContactConfirmationEmail";
 import { ContactReplyEmail } from "./ContactReplyEmail";
 import { NewsletterWelcomeEmail } from "./NewsletterWelcomeEmail";
+import { NewsletterConfirmEmail } from "./NewsletterConfirmEmail";
 import { BlogNotificationEmail } from "./BlogNotificationEmail";
+import { TwoFactorCodeEmail } from "./TwoFactorCodeEmail";
 import { truncateText } from "../config";
 import {
   ContactNotificationParams,
   ContactConfirmationParams,
   ContactReplyParams,
   NewsletterWelcomeParams,
+  NewsletterConfirmParams,
   BlogNotificationParams,
+  TwoFactorCodeParams,
   EmailTemplate,
   EmailTemplateType,
   EmailTemplateGenerator,
@@ -31,7 +35,9 @@ export { ContactNotificationEmail } from "./ContactNotificationEmail";
 export { ContactConfirmationEmail } from "./ContactConfirmationEmail";
 export { ContactReplyEmail } from "./ContactReplyEmail";
 export { NewsletterWelcomeEmail } from "./NewsletterWelcomeEmail";
+export { NewsletterConfirmEmail } from "./NewsletterConfirmEmail";
 export { BlogNotificationEmail } from "./BlogNotificationEmail";
+export { TwoFactorCodeEmail } from "./TwoFactorCodeEmail";
 
 async function renderTemplate(
   subject: string,
@@ -76,14 +82,37 @@ export async function generateContactReplyTemplate(
 }
 
 /**
+ * Generate the double opt-in confirmation email
+ */
+export async function generateNewsletterConfirmTemplate(
+  params: NewsletterConfirmParams
+): Promise<EmailTemplate> {
+  // Fixed subject and no visitor-supplied text: this goes to an unverified address.
+  const subject = "Confirm your newsletter subscription";
+  return renderTemplate(subject, React.createElement(NewsletterConfirmEmail, params));
+}
+
+/**
  * Generate newsletter welcome email
  */
 export async function generateNewsletterWelcomeTemplate(
   params: NewsletterWelcomeParams
 ): Promise<EmailTemplate> {
   // Fixed subject: never put visitor-supplied text in mail sent to an unverified address.
-  const subject = "Welcome to my newsletter 🎉";
+  const subject = "Welcome to the newsletter";
   return renderTemplate(subject, React.createElement(NewsletterWelcomeEmail, params));
+}
+
+/**
+ * Generate the two-factor one-time code email. The code is in the body only,
+ * never the subject (subjects show up in notification previews and logs).
+ */
+export async function generateTwoFactorCodeTemplate(
+  params: TwoFactorCodeParams
+): Promise<EmailTemplate> {
+  const subject =
+    params.purpose === "login" ? "Your admin sign-in code" : "Your security verification code";
+  return renderTemplate(subject, React.createElement(TwoFactorCodeEmail, params));
 }
 
 /**
@@ -92,7 +121,7 @@ export async function generateNewsletterWelcomeTemplate(
 export async function generateBlogNotificationTemplate(
   params: BlogNotificationParams
 ): Promise<EmailTemplate> {
-  const subject = `New Blog Post: ${params.blogPost.title}`;
+  const subject = `New post: ${params.blogPost.title}`;
   return renderTemplate(subject, React.createElement(BlogNotificationEmail, params));
 }
 

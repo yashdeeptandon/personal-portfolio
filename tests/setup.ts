@@ -18,7 +18,10 @@ vi.mock("next-auth", async () => {
     getServerSession: (...args: unknown[]) => getServerSessionMock(...args),
   };
 });
-vi.mock("next-auth/providers/credentials", () => ({ default: () => ({}) }));
+// Keep the provider options (incl. the real `authorize`) so tests can call it.
+vi.mock("next-auth/providers/credentials", () => ({
+  default: (opts: Record<string, unknown>) => ({ id: "credentials", type: "credentials", ...opts }),
+}));
 
 // Silence pino in tests.
 process.env.LOG_LEVEL = "silent";

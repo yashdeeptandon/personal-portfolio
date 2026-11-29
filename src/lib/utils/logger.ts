@@ -42,7 +42,15 @@ const createLoggerConfig = () => {
       },
     },
     redact: {
-      paths: ["password", "token", "authorization", "cookie"],
+      // Defence in depth: auth code never passes these to the logger, but if
+      // a request body or header object ever gets logged, scrub secrets.
+      paths: [
+        "password", "token", "authorization", "cookie", "otp", "secret",
+        "recoveryCodes", "totpSecretEnc", "otpHash",
+        "*.password", "*.token", "*.authorization", "*.cookie", "*.otp",
+        "*.secret", "*.recoveryCodes", "*.totpSecretEnc", "*.otpHash",
+        "headers.cookie", "headers.authorization",
+      ],
       censor: "[REDACTED]",
     },
   };
@@ -198,7 +206,13 @@ export const logAuthEvent = (
     | "admin_access"
     | "contact_deleted"
     | "contact_updated"
-    | "contact_replied",
+    | "contact_replied"
+    | "login_password_verified"
+    | "mfa_enabled"
+    | "mfa_method_changed"
+    | "mfa_disabled"
+    | "mfa_recovery_codes_regenerated"
+    | "mfa_stepup_verified",
   userId?: string,
   email?: string,
   context?: Record<string, any>
@@ -218,6 +232,12 @@ export const logAuthEvent = (
     forbidden_access: "⛔️",
     inactive_account_access: "👻",
     admin_access: "👑",
+    login_password_verified: "🔑",
+    mfa_enabled: "🛡️",
+    mfa_method_changed: "🔁",
+    mfa_disabled: "⚠️",
+    mfa_recovery_codes_regenerated: "🧾",
+    mfa_stepup_verified: "🪪",
   };
 
   const logLevel =

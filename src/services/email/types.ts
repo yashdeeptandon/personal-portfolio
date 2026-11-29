@@ -69,6 +69,19 @@ export interface ContactReplyParams {
 }
 
 // Newsletter welcome parameters
+export interface NewsletterConfirmParams {
+  to: string;
+  subscriberId: string;
+  confirmUrl?: string;
+}
+
+export interface TwoFactorCodeParams {
+  to: string;
+  code: string;
+  purpose: "login" | "enroll" | "stepup";
+  expiresInMinutes: number;
+}
+
 export interface NewsletterWelcomeParams {
   to: string;
   name?: string;

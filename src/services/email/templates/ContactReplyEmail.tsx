@@ -6,7 +6,8 @@
 import * as React from "react";
 import { Heading, Text, Section } from "@react-email/components";
 import { EmailLayout } from "./EmailLayout";
-import { pStyle, cardStyle, messageBlockStyle, signatureStyle, colors } from "./styles";
+import { Eyebrow, Signature } from "./parts";
+import { h2Style, pStyle, messageBlockStyle, captionStyle } from "./styles";
 
 export interface ContactReplyEmailProps {
   name: string;
@@ -15,40 +16,27 @@ export interface ContactReplyEmailProps {
   replyMessage: string;
 }
 
-export function ContactReplyEmail({
-  name,
-  originalSubject,
-  originalMessage,
-  replyMessage,
-}: ContactReplyEmailProps) {
+export function ContactReplyEmail({ name, originalSubject, originalMessage, replyMessage }: ContactReplyEmailProps) {
   return (
     <EmailLayout
       title={`Re: ${originalSubject}`}
       preheader={`Yashdeep replied to your message: ${originalSubject}`}
-      footerNote="Thanks again for reaching out!"
+      footerNote="Just reply to this email to continue the conversation."
     >
-      <Heading as="h2" style={{ margin: "0 0 20px 0", fontWeight: 600, lineHeight: 1.3, fontSize: "24px", color: colors.TEXT_PRIMARY }}>
+      <Eyebrow>Re: {originalSubject}</Eyebrow>
+      <Heading as="h2" style={h2Style}>
         Hi {name},
       </Heading>
 
-      <Text style={{ ...pStyle, whiteSpace: "pre-wrap" }}>{replyMessage}</Text>
+      <Text style={{ ...pStyle, color: "#000000", whiteSpace: "pre-wrap" }}>{replyMessage}</Text>
 
-      <Section style={cardStyle}>
-        <Text style={{ ...pStyle, marginBottom: "8px", fontSize: "12px", color: colors.TEXT_SECONDARY }}>
-          Your original message — &quot;{originalSubject}&quot;
-        </Text>
-        <Text style={messageBlockStyle}>{originalMessage}</Text>
+      <Signature lead="Best," />
+
+      <Section style={{ margin: "32px 0 0 0" }}>
+        <Eyebrow>Your original message</Eyebrow>
+        <Text style={{ ...messageBlockStyle, color: "#5A5A5F" }}>{originalMessage}</Text>
+        <Text style={{ ...captionStyle, margin: "12px 0 0 0" }}>Subject: {originalSubject}</Text>
       </Section>
-
-      <Text style={{ marginTop: "30px", fontSize: "14px", color: colors.TEXT_SECONDARY }}>
-        Just reply directly to this email if you have any follow-up questions.
-      </Text>
-
-      <Text style={signatureStyle}>
-        Best,
-        <br />
-        <strong style={{ color: colors.TEXT_PRIMARY }}>Yashdeep</strong>
-      </Text>
     </EmailLayout>
   );
 }

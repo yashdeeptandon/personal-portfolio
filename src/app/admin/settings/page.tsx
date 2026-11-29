@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import TwoFactorSettings from "@/components/admin/security/TwoFactorSettings";
 import { BarChart3, Globe, Loader2, Mail, Paintbrush, Settings, ShieldCheck } from "lucide-react";
 import { ISettings } from "@/types";
 import StatusMessage from "@/components/ui/StatusMessage";
@@ -341,10 +342,10 @@ function SecuritySettings({}: SettingsSectionProps) {
     <div className="p-6">
       <h2 className="display-md text-foreground">Security Settings</h2>
       <p className="mt-2 caption text-muted-foreground">
-        Manage security and maintenance settings.
+        Manage how you sign in to the admin panel.
       </p>
-      <div className="mt-8 border border-dashed border-border p-6 micro-cap text-muted-foreground">
-        Security settings form would go here...
+      <div className="mt-8">
+        <TwoFactorSettings />
       </div>
     </div>
   );

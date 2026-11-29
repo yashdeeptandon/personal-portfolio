@@ -74,7 +74,8 @@ export default function AdminLayout({
       return;
     }
 
-    if (session.user?.role !== "admin") {
+    // UX only — every admin API enforces role + MFA on the server.
+    if (session.user?.role !== "admin" || !session.user?.mfa) {
       router.push("/admin/login");
       return;
     }
@@ -101,7 +102,7 @@ export default function AdminLayout({
     );
   }
 
-  if (!session || session.user?.role !== "admin") {
+  if (!session || session.user?.role !== "admin" || !session.user?.mfa) {
     return null; // Will redirect in useEffect
   }
 
