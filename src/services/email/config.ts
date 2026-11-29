@@ -40,18 +40,21 @@ export const DEFAULT_EMAIL_SETTINGS = {
   MAX_NAME_LENGTH: 100,
 } as const;
 
-// Brand colors for email templates — matches the site's actual indigo
-// palette (--primary / --ring / --chart-1 in globals.css) rather than a
-// generic blue, so email reads as the same brand as the site and login page.
+// Brand colors for email templates — the site's monochrome palette
+// (light-theme tokens in src/app/globals.css). Status colours are greys on
+// purpose: the site never uses hue to convey meaning.
 export const BRAND_COLORS = {
-  PRIMARY: '#6366F1',
-  SECONDARY: '#4F46E5',
-  SUCCESS: '#10B981',
-  WARNING: '#F59E0B',
-  ERROR: '#EF4444',
-  TEXT_PRIMARY: '#1F2937',
-  TEXT_SECONDARY: '#6B7280',
-  BACKGROUND: '#F9FAFB',
+  PRIMARY: '#000000',
+  SECONDARY: '#1A1A1D',
+  SUCCESS: '#000000',
+  WARNING: '#4A4A4F',
+  ERROR: '#000000',
+  TEXT_PRIMARY: '#000000',
+  TEXT_SECONDARY: '#5A5A5F',
+  TEXT_MUTE: '#8A8A90',
+  BORDER: '#E0E0E8',
+  SURFACE: '#F6F6F9',
+  BACKGROUND: '#F6F6F9',
   WHITE: '#FFFFFF',
 } as const;
 
@@ -134,7 +137,10 @@ export function sanitizeEmailContent(content: string): string {
     .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
     .replace(/<iframe\b[^<]*(?:(?!<\/iframe>)<[^<]*)*<\/iframe>/gi, '')
     .replace(/javascript:/gi, '')
-    .replace(/on\w+\s*=/gi, '')
+    // Event-handler attributes only (` onclick=`), i.e. preceded by whitespace.
+    // The old /on\w+\s*=/ also matched inside `content=` and broke every
+    // <meta content="…"> tag React Email emits.
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
     .trim();
 }
 

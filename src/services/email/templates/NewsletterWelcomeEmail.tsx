@@ -3,129 +3,63 @@
  */
 
 import * as React from "react";
-import { Heading, Text, Link, Button, Row, Column, Section } from "@react-email/components";
+import { Heading, Text, Section } from "@react-email/components";
 import { EmailLayout } from "./EmailLayout";
+import { Actions, Eyebrow, Fields, Signature } from "./parts";
 import { generateUnsubscribeUrl } from "../config";
 import { NewsletterWelcomeParams } from "../types";
-import {
-  h2Style,
-  h3Style,
-  pStyle,
-  cardHighlightStyle,
-  cardStyle,
-  btnStyle,
-  btnSecondaryStyle,
-  signatureStyle,
-  colors,
-} from "./styles";
-
-const SITE_URL = process.env.NEXTAUTH_URL || "http://localhost:3000";
+import { SITE_URL, BLOG } from "@/lib/site";
+import { h2Style, h3Style, pStyle, cardStyle, captionStyle } from "./styles";
 
 export type NewsletterWelcomeEmailProps = NewsletterWelcomeParams;
 
-export function NewsletterWelcomeEmail({
-  name,
-  subscriberId,
-  preferences,
-  unsubscribeUrl,
-}: NewsletterWelcomeEmailProps) {
+export function NewsletterWelcomeEmail({ name, subscriberId, preferences, unsubscribeUrl }: NewsletterWelcomeEmailProps) {
   const displayName = name || "there";
   const finalUnsubscribeUrl = unsubscribeUrl || generateUnsubscribeUrl(subscriberId);
 
+  const expect: [string, string][] = [];
+  if (preferences?.blogUpdates !== false) expect.push(["Articles", `New posts from the ${BLOG.title}`]);
+  if (preferences?.projectUpdates !== false) expect.push(["Projects", "What I'm building and what I learn"]);
+  if (preferences?.newsletter !== false) expect.push(["Roundups", "An occasional digest — never spam"]);
+
   return (
     <EmailLayout
-      title="Welcome to My Newsletter!"
-      preheader={`Welcome ${displayName}! Thanks for subscribing to my newsletter.`}
-      footerNote="Thanks for joining my community!"
+      title="Welcome to the newsletter"
+      preheader={`Welcome, ${displayName}. You're subscribed.`}
+      footerNote="You're receiving this because you confirmed a newsletter subscription."
       unsubscribeUrl={finalUnsubscribeUrl}
     >
+      <Eyebrow>Newsletter · Subscribed</Eyebrow>
       <Heading as="h2" style={h2Style}>
-        Welcome to my newsletter! 🎉
+        Welcome aboard
       </Heading>
 
       <Text style={pStyle}>Hi {displayName},</Text>
-
       <Text style={pStyle}>
-        Thank you for subscribing to my newsletter! I&apos;m excited to have you as part of my
-        community and look forward to sharing my journey, insights, and latest work with you.
+        Thanks for subscribing. I write about building scalable web applications, developer
+        tooling and the craft of shipping software — I&apos;ll only email when there&apos;s something
+        worth reading.
       </Text>
 
-      <Section style={cardHighlightStyle}>
-        <Heading as="h3" style={h3Style}>
-          What you can expect
-        </Heading>
-        <Text style={{ ...pStyle, marginBottom: 0 }}>
-          {preferences?.blogUpdates !== false && (
-            <>
-              • <strong>Blog Updates:</strong> New articles, tutorials, and insights
-              <br />
-            </>
-          )}
-          {preferences?.projectUpdates !== false && (
-            <>
-              • <strong>Project Updates:</strong> Latest work and case studies
-              <br />
-            </>
-          )}
-          {preferences?.newsletter !== false && (
-            <>
-              • <strong>Newsletter:</strong> Monthly roundups and exclusive content
-              <br />
-            </>
-          )}
-          • <strong>Behind the scenes:</strong> Development process and lessons learned
-          <br />• <strong>Industry insights:</strong> Trends and best practices in web development
-        </Text>
-      </Section>
+      {expect.length > 0 && (
+        <Section style={cardStyle}>
+          <Heading as="h3" style={h3Style}>
+            What to expect
+          </Heading>
+          <Fields rows={expect} />
+        </Section>
+      )}
 
-      <Section style={cardStyle}>
-        <Heading as="h3" style={h3Style}>
-          Get started
-        </Heading>
-        <Text style={pStyle}>While you&apos;re here, why not explore some of my recent work?</Text>
-        <Row style={{ textAlign: "center" }}>
-          <Column>
-            <Button href={`${SITE_URL}/projects`} style={{ ...btnStyle, marginRight: "10px" }}>
-              View My Projects
-            </Button>
-            <Button href={`${SITE_URL}/blog`} style={btnSecondaryStyle}>
-              Read Latest Posts
-            </Button>
-          </Column>
-        </Row>
-      </Section>
+      <Actions
+        primary={{ href: `${SITE_URL}${BLOG.path}`, label: `Read the ${BLOG.title}` }}
+        secondary={{ href: SITE_URL, label: "Visit portfolio" }}
+      />
 
-      <Section style={cardStyle}>
-        <Heading as="h3" style={h3Style}>
-          Stay connected
-        </Heading>
-        <Text style={pStyle}>
-          You can also follow me on social media for more frequent updates and behind-the-scenes
-          content:
-        </Text>
-        <Text style={{ textAlign: "center" }}>
-          <Link href="https://github.com/yashdeeptandon" style={{ color: colors.PRIMARY, margin: "0 10px" }}>
-            GitHub
-          </Link>
-          <Link href="https://linkedin.com/in/yashdeep-tandon" style={{ color: colors.PRIMARY, margin: "0 10px" }}>
-            LinkedIn
-          </Link>
-          <Link href="https://twitter.com/YDT007" style={{ color: colors.PRIMARY, margin: "0 10px" }}>
-            Twitter
-          </Link>
-        </Text>
-      </Section>
-
-      <Text style={{ marginTop: "30px", fontSize: "14px", color: colors.TEXT_SECONDARY }}>
-        You can update your email preferences or unsubscribe at any time using the link in the
-        footer of this email.
+      <Text style={{ ...captionStyle, marginTop: "24px" }}>
+        You can unsubscribe at any time with the link at the bottom of every email.
       </Text>
 
-      <Text style={signatureStyle}>
-        Glad to have you here,
-        <br />
-        <strong style={{ color: colors.TEXT_PRIMARY }}>Yashdeep</strong>
-      </Text>
+      <Signature lead="Glad to have you here," />
     </EmailLayout>
   );
 }

@@ -10,34 +10,47 @@
 import * as React from "react";
 import { Heading, Text, Section } from "@react-email/components";
 import { EmailLayout } from "./EmailLayout";
+import { Eyebrow } from "./parts";
 import { TwoFactorCodeParams } from "../types";
-import { h2Style, pStyle, signatureStyle, colors, cardHighlightStyle } from "./styles";
+import { h2Style, pStyle, captionStyle, fonts, colors, strongStyle } from "./styles";
 
 export type TwoFactorCodeEmailProps = TwoFactorCodeParams;
 
-const PURPOSE_COPY: Record<TwoFactorCodeParams["purpose"], { title: string; lead: string }> = {
+const PURPOSE_COPY: Record<TwoFactorCodeParams["purpose"], { eyebrow: string; title: string; lead: string }> = {
   login: {
+    eyebrow: "Security · Sign-in",
     title: "Your sign-in code",
     lead: "Use this code to finish signing in to the admin panel.",
   },
   enroll: {
-    title: "Confirm two-factor setup",
+    eyebrow: "Security · Two-factor setup",
+    title: "Confirm your email",
     lead: "Use this code to confirm your email address for two-factor authentication.",
   },
   stepup: {
+    eyebrow: "Security · Confirm change",
     title: "Confirm a security change",
     lead: "Use this code to confirm a change to your account's security settings.",
   },
 };
 
+const codeBoxStyle: React.CSSProperties = {
+  margin: "28px 0",
+  padding: "26px 16px",
+  border: `1px solid ${colors.PRIMARY}`,
+  textAlign: "center",
+};
+
 const codeStyle: React.CSSProperties = {
   margin: 0,
-  fontFamily: "'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace",
-  fontSize: "34px",
+  fontFamily: fonts.mono,
+  fontSize: "36px",
   fontWeight: 700,
-  letterSpacing: "10px",
+  lineHeight: "1",
+  letterSpacing: "12px",
+  // Offset the trailing letter-spacing so the digits sit centred.
+  paddingLeft: "12px",
   color: colors.TEXT_PRIMARY,
-  textAlign: "center",
 };
 
 export function TwoFactorCodeEmail({ code, purpose, expiresInMinutes }: TwoFactorCodeEmailProps) {
@@ -46,30 +59,26 @@ export function TwoFactorCodeEmail({ code, purpose, expiresInMinutes }: TwoFacto
     <EmailLayout
       title={copy.title}
       preheader={`${copy.title} — expires in ${expiresInMinutes} minutes.`}
-      footerNote="This is an automated security message for the site administrator."
+      footerNote="Automated security message for the site administrator."
     >
+      <Eyebrow>{copy.eyebrow}</Eyebrow>
       <Heading as="h2" style={h2Style}>
         {copy.title}
       </Heading>
 
       <Text style={pStyle}>{copy.lead}</Text>
 
-      <Section style={{ ...cardHighlightStyle, textAlign: "center", padding: "22px 16px", margin: "24px 0" }}>
+      <Section style={codeBoxStyle}>
         <Text style={codeStyle}>{code}</Text>
       </Section>
 
-      <Text style={{ fontSize: "14px", color: colors.TEXT_SECONDARY }}>
-        This code expires in {expiresInMinutes} minutes and can be used once. Never share it —
-        nobody legitimate will ever ask you for it.
+      <Text style={captionStyle}>
+        Expires in <span style={strongStyle}>{expiresInMinutes} minutes</span> and works once. Never
+        share it — nobody legitimate will ever ask you for it.
       </Text>
-
-      <Text style={{ fontSize: "14px", color: colors.TEXT_SECONDARY }}>
+      <Text style={captionStyle}>
         Didn&apos;t try to sign in? Someone may know your password. Change it right away and review
         your two-factor settings.
-      </Text>
-
-      <Text style={signatureStyle}>
-        <strong style={{ color: colors.TEXT_PRIMARY }}>Portfolio security</strong>
       </Text>
     </EmailLayout>
   );

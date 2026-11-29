@@ -99,7 +99,7 @@ export async function generateNewsletterWelcomeTemplate(
   params: NewsletterWelcomeParams
 ): Promise<EmailTemplate> {
   // Fixed subject: never put visitor-supplied text in mail sent to an unverified address.
-  const subject = "Welcome to my newsletter 🎉";
+  const subject = "Welcome to the newsletter";
   return renderTemplate(subject, React.createElement(NewsletterWelcomeEmail, params));
 }
 
@@ -121,7 +121,7 @@ export async function generateTwoFactorCodeTemplate(
 export async function generateBlogNotificationTemplate(
   params: BlogNotificationParams
 ): Promise<EmailTemplate> {
-  const subject = `New Blog Post: ${params.blogPost.title}`;
+  const subject = `New post: ${params.blogPost.title}`;
   return renderTemplate(subject, React.createElement(BlogNotificationEmail, params));
 }
 

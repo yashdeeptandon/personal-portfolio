@@ -5,11 +5,12 @@
  */
 
 import * as React from "react";
-import { Heading, Text, Button, Section } from "@react-email/components";
+import { Heading, Text } from "@react-email/components";
 import { EmailLayout } from "./EmailLayout";
+import { Actions, Eyebrow, Signature } from "./parts";
 import { generateConfirmUrl } from "../config";
 import { NewsletterConfirmParams } from "../types";
-import { h2Style, pStyle, btnStyle, signatureStyle, colors } from "./styles";
+import { h2Style, pStyle, captionStyle } from "./styles";
 
 export type NewsletterConfirmEmailProps = NewsletterConfirmParams;
 
@@ -22,31 +23,24 @@ export function NewsletterConfirmEmail({ subscriberId, confirmUrl }: NewsletterC
       preheader="One click to confirm your newsletter subscription."
       footerNote="You're receiving this because this address was entered on the newsletter signup form."
     >
+      <Eyebrow>Newsletter · Confirm</Eyebrow>
       <Heading as="h2" style={h2Style}>
         Confirm your subscription
       </Heading>
 
       <Text style={pStyle}>
-        Someone (hopefully you) asked to subscribe this email address to my newsletter. Please
-        confirm by clicking the button below.
+        Someone (hopefully you) asked to subscribe this email address to my newsletter. Confirm
+        below and you&apos;re in.
       </Text>
 
-      <Section style={{ textAlign: "center", margin: "28px 0" }}>
-        <Button href={url} style={btnStyle}>
-          Confirm subscription
-        </Button>
-      </Section>
+      <Actions primary={{ href: url, label: "Confirm subscription" }} />
 
-      <Text style={{ fontSize: "14px", color: colors.TEXT_SECONDARY }}>
-        This link expires in 7 days. If you didn&apos;t sign up, just ignore this email — you
-        won&apos;t be subscribed and won&apos;t hear from me again.
+      <Text style={{ ...captionStyle, marginTop: "20px" }}>
+        This link expires in 7 days. If you didn&apos;t sign up, ignore this email — you won&apos;t be
+        subscribed and won&apos;t hear from me again.
       </Text>
 
-      <Text style={signatureStyle}>
-        Thanks,
-        <br />
-        <strong style={{ color: colors.TEXT_PRIMARY }}>Yashdeep</strong>
-      </Text>
+      <Signature lead="Thanks," />
     </EmailLayout>
   );
 }
