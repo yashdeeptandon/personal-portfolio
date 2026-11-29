@@ -6,6 +6,7 @@
  */
 
 import { EmailConfig, EmailValidationResult } from './types';
+import { createUnsubscribeToken } from '@/lib/newsletter/unsubscribeToken';
 
 // Email template constants (matching existing EMAIL_TEMPLATES in constants.ts)
 export const EMAIL_TEMPLATES = {
@@ -152,7 +153,8 @@ export function formatEmailAddress(email: string, name?: string): string {
  */
 export function generateUnsubscribeUrl(subscriberId: string, baseUrl?: string): string {
   const base = baseUrl || process.env.NEXTAUTH_URL || 'http://localhost:3000';
-  return `${base}/unsubscribe?id=${subscriberId}`;
+  // Signed token: only server-issued links can unsubscribe a subscriber.
+  return `${base}/unsubscribe?token=${encodeURIComponent(createUnsubscribeToken(subscriberId))}`;
 }
 
 /**

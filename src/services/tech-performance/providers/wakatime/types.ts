@@ -46,6 +46,7 @@ export interface WakaTimeGoalsResponse {
     status: string;
     seconds: number;
     is_enabled?: boolean;
+    projects?: string[];
     chart_data?: Array<{
       range: { text?: string; date?: string; start?: string };
       actual_seconds: number;

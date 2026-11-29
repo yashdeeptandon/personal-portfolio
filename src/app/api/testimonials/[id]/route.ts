@@ -15,6 +15,7 @@ import { testimonialValidation } from "../../../../lib/validation/testimonial";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth/config";
 import mongoose from "mongoose";
+import { isAdminRequest, PUBLIC_TESTIMONIAL_FIELDS } from "@/lib/testimonials/publicView";
 
 // GET /api/testimonials/[id] - Get specific testimonial
 export const GET = withErrorHandling(
@@ -32,7 +33,14 @@ export const GET = withErrorHandling(
     }
 
     try {
-      const testimonial = await Testimonial.findById(id).lean();
+      // Anonymous callers: approved testimonials only, without private fields.
+      const isAdmin = await isAdminRequest();
+      const testimonial = isAdmin
+        ? await Testimonial.findById(id).lean()
+        : await Testimonial.findOne(
+            { _id: id, status: "approved" },
+            PUBLIC_TESTIMONIAL_FIELDS
+          ).lean();
 
       if (!testimonial) {
         return notFoundResponse(API_MESSAGES.TESTIMONIAL_NOT_FOUND);

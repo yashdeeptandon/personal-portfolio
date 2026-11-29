@@ -25,6 +25,7 @@ import {
 import { API_MESSAGES, ANALYTICS_EVENTS } from "@/lib/utils/constants";
 import { emailService } from "@/services/email";
 import { contactFormLimiter } from "@/lib/contact/rateLimiter";
+import { allowAutoMail } from "@/lib/email/autoMailThrottle";
 import { logError, logSecurityEvent } from "@/lib/utils/logger";
 
 // GET /api/contact - Get all contact messages (admin only)
@@ -211,9 +212,15 @@ export const POST = withErrorHandling(
             });
           }
 
-          // Send confirmation to user
-          const userConfirmationResult =
-            await emailService.sendContactConfirmation({
+          // Send confirmation to the address the visitor typed in — throttled
+          // per recipient so the form can't be used to mail-bomb a third party.
+          const confirmationAllowed = await allowAutoMail(contact.email);
+          if (!confirmationAllowed) {
+            logSecurityEvent("contact_confirmation_throttled", "low", { ipAddress });
+          }
+          const userConfirmationResult = !confirmationAllowed
+            ? { success: true as const }
+            : await emailService.sendContactConfirmation({
               to: contact.email,
               contactData: {
                 name: contact.name,

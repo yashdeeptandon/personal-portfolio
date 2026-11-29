@@ -11,7 +11,6 @@ import {
 import {
   successResponse,
   errorResponse,
-  createdResponse,
   unauthorizedResponse,
   validationErrorResponse,
   withErrorHandling,
@@ -20,7 +19,11 @@ import {
   getClientIP,
   getUserAgent,
   parseUserAgent,
+  rateLimitResponse,
 } from "@/lib/utils/response";
+import { RateLimiterMemory } from "rate-limiter-flexible";
+import { allowAutoMail } from "@/lib/email/autoMailThrottle";
+import { logSecurityEvent } from "@/lib/utils/logger";
 import { API_MESSAGES, ANALYTICS_EVENTS } from "@/lib/utils/constants";
 import { emailService } from "@/services/email";
 
@@ -91,10 +94,34 @@ export const GET = withErrorHandling(async (request: NextRequest | Request) => {
   }
 });
 
+// Anonymous subscribe attempts per client IP (IP comes from the proxy, see getClientIP).
+const subscribeLimiter = new RateLimiterMemory({
+  keyPrefix: "newsletter_subscribe",
+  points: 5,
+  duration: 10 * 60,
+});
+
+const SUBSCRIBED_MESSAGE =
+  "Thanks for subscribing! If this address isn't already on the list, a welcome email is on its way.";
+
 // POST /api/newsletter - Subscribe to newsletter (public)
+//
+// The response is identical for new, existing and reactivated addresses so it
+// can't be used to test who is on the list, and welcome mail to the supplied
+// address is throttled per recipient (see allowAutoMail) so the endpoint can't
+// be used to mail-bomb a third party.
 export const POST = withErrorHandling(
   async (request: NextRequest | Request) => {
     const nextRequest = request as NextRequest;
+
+    const ipAddress = getClientIP(nextRequest);
+    try {
+      await subscribeLimiter.consume(ipAddress);
+    } catch {
+      logSecurityEvent("newsletter_rate_limited", "low", { ipAddress });
+      return rateLimitResponse();
+    }
+
     await dbConnect();
 
     try {
@@ -108,19 +135,45 @@ export const POST = withErrorHandling(
           error.details[0].message
         );
       }
+      value.email = value.email.trim().toLowerCase();
 
-      // Check if email already exists
+      const ok = () =>
+        successResponse("Newsletter subscription received", {
+          message: SUBSCRIBED_MESSAGE,
+        });
+
+      const sendWelcome = async (sub: {
+        email: string;
+        name?: string;
+        _id: { toString(): string };
+        preferences?: unknown;
+      }) => {
+        if (!(await allowAutoMail(sub.email))) {
+          logSecurityEvent("newsletter_welcome_throttled", "low", { ipAddress });
+          return;
+        }
+        try {
+          const result = await emailService.sendNewsletterWelcome({
+            to: sub.email,
+            name: sub.name,
+            subscriberId: sub._id.toString(),
+            preferences: sub.preferences as never,
+          });
+          if (!result.success) {
+            console.error("Failed to send welcome email:", result.error);
+          }
+        } catch (emailError) {
+          // Don't fail the request if email fails
+          console.error("Welcome email error:", emailError);
+        }
+      };
+
       const existingSubscriber = await Newsletter.findOne({
         email: value.email,
       });
 
       if (existingSubscriber) {
-        if (existingSubscriber.status === "active") {
-          return errorResponse(
-            "Email is already subscribed to the newsletter",
-            409
-          );
-        } else {
+        if (existingSubscriber.status !== "active") {
           // Reactivate subscription
           existingSubscriber.status = "active";
           existingSubscriber.subscribedAt = new Date();
@@ -129,32 +182,11 @@ export const POST = withErrorHandling(
             ...value.preferences,
           };
           await existingSubscriber.save();
-
-          // Send welcome email for reactivated subscription
-          try {
-            await emailService.sendNewsletterWelcome({
-              to: existingSubscriber.email,
-              name: existingSubscriber.name,
-              subscriberId: existingSubscriber._id.toString(),
-              preferences: existingSubscriber.preferences,
-            });
-          } catch (emailError) {
-            console.error("Failed to send welcome email:", emailError);
-          }
-
-          return successResponse(
-            "Newsletter subscription reactivated successfully",
-            {
-              id: existingSubscriber._id,
-              message:
-                "Welcome back! You've been resubscribed to our newsletter.",
-            }
-          );
+          await sendWelcome(existingSubscriber);
         }
+        return ok();
       }
 
-      // Get client information
-      const ipAddress = getClientIP(nextRequest);
       const userAgent = getUserAgent(nextRequest);
       const deviceInfo = parseUserAgent(userAgent);
 
@@ -192,31 +224,8 @@ export const POST = withErrorHandling(
         console.error("Analytics error:", analyticsError);
       }
 
-      // Send welcome email
-      try {
-        const welcomeEmailResult = await emailService.sendNewsletterWelcome({
-          to: subscriber.email,
-          name: subscriber.name,
-          subscriberId: subscriber._id.toString(),
-          preferences: subscriber.preferences,
-        });
-
-        if (!welcomeEmailResult.success) {
-          console.error(
-            "Failed to send welcome email:",
-            welcomeEmailResult.error
-          );
-        }
-      } catch (emailError) {
-        // Don't fail the request if email fails
-        console.error("Welcome email error:", emailError);
-      }
-
-      return createdResponse("Newsletter subscription created successfully", {
-        id: subscriber._id,
-        message:
-          "Thank you for subscribing! Check your email for a welcome message.",
-      });
+      await sendWelcome(subscriber);
+      return ok();
     } catch (error) {
       console.error("Error creating newsletter subscription:", error);
       return errorResponse(API_MESSAGES.INTERNAL_ERROR);

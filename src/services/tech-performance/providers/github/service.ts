@@ -236,7 +236,7 @@ async function fetchSnapshot(): Promise<ProviderSnapshotResult> {
     const ossByRepo = new Map<string, { url: string; count: number }>();
     for (const node of graphqlResult.data!.ossContribRepos.nodes) {
       const repo = node.repository;
-      if (!repo) continue;
+      if (!repo || repo.isPrivate) continue;
       const existing = ossByRepo.get(repo.nameWithOwner);
       if (existing) {
         existing.count += 1;

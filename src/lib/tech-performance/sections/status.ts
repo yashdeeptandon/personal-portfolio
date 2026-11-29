@@ -37,7 +37,7 @@ export async function getStatusSection(): Promise<TechPerformanceStatus> {
       configured: true,
       status: erroredDoc ? ("error" as const) : ("ok" as const),
       fetchedAt: oldestFetch ? oldestFetch.toISOString() : null,
-      ...(erroredDoc?.lastError ? { lastError: erroredDoc.lastError } : {}),
+      // Raw upstream error text stays server-side (logs / admin); this is public.
     };
   });
 
