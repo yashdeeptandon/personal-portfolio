@@ -30,44 +30,94 @@ export const userLoginSchema = Joi.object({
 });
 
 // Blog Validation Schemas
-export const blogCreateSchema = Joi.object({
-  title: Joi.string().min(5).max(200).required().messages({
-    "string.min": "Title must be at least 5 characters long",
-    "string.max": "Title cannot exceed 200 characters",
-    "any.required": "Title is required",
+// ──────────────────────────────────────────────────────────────────────────
+// Drafts are permissive (only a title is needed to start writing); the
+// publish-readiness check in `src/lib/blog/publish.ts` enforces the rest at
+// publish time. Patch schemas deliberately carry NO defaults so a partial
+// update can never wipe fields it didn't mention.
+
+const blogSlug = Joi.string()
+  .pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
+  .min(3)
+  .max(120)
+  .messages({
+    "string.pattern.base": "Slug may only contain lowercase letters, numbers and hyphens",
+    "string.min": "Slug must be at least 3 characters",
+    "string.max": "Slug cannot exceed 120 characters",
+  });
+
+const blogTag = Joi.string().trim().min(1).max(40);
+
+const blogCoverImage = Joi.object({
+  url: Joi.string().uri({ scheme: ["https"] }).allow("").messages({
+    "string.uri": "Cover image must be an https URL",
   }),
-  content: Joi.string().min(100).required().messages({
-    "string.min": "Content must be at least 100 characters long",
-    "any.required": "Content is required",
-  }),
-  excerpt: Joi.string().min(50).max(500).required().messages({
-    "string.min": "Excerpt must be at least 50 characters long",
-    "string.max": "Excerpt cannot exceed 500 characters",
-    "any.required": "Excerpt is required",
-  }),
-  featuredImage: Joi.string().uri().allow(null, ""),
-  tags: Joi.array().items(Joi.string().min(2).max(30)).max(10).default([]),
-  category: Joi.string().min(2).max(50).required().messages({
-    "string.min": "Category must be at least 2 characters long",
-    "string.max": "Category cannot exceed 50 characters",
-    "any.required": "Category is required",
-  }),
-  status: Joi.string().valid("draft", "published", "archived").default("draft"),
-  author: Joi.string().min(2).max(100).default("Admin"),
-  seo: Joi.object({
-    metaTitle: Joi.string().max(60).allow(""),
-    metaDescription: Joi.string().max(160).allow(""),
-    keywords: Joi.array()
-      .items(Joi.string().min(2).max(30))
-      .max(10)
-      .default([]),
-  }).default({}),
+  alt: Joi.string().trim().max(200).allow(""),
+  caption: Joi.string().trim().max(300).allow(""),
+}).allow(null);
+
+const blogSeo = Joi.object({
+  metaTitle: Joi.string().trim().max(70).allow(""),
+  metaDescription: Joi.string().trim().max(200).allow(""),
+  keywords: Joi.array().items(blogTag).max(15),
+  canonicalUrl: Joi.string().uri({ scheme: ["http", "https"] }).allow(""),
+  ogImage: Joi.string().uri({ scheme: ["https"] }).allow(""),
+  noIndex: Joi.boolean(),
 });
 
-export const blogUpdateSchema = blogCreateSchema.fork(
-  ["title", "content", "excerpt", "category"],
-  (schema) => schema.optional()
-);
+const blogJsonDoc = Joi.object({
+  type: Joi.string().valid("doc").required(),
+  content: Joi.array().items(Joi.object().unknown(true)),
+})
+  .unknown(true)
+  .allow(null);
+
+const blogEditableFields = {
+  title: Joi.string().trim().min(1).max(200).messages({
+    "string.empty": "Title is required",
+    "string.max": "Title cannot exceed 200 characters",
+  }),
+  subtitle: Joi.string().trim().max(300).allow(""),
+  excerpt: Joi.string().trim().max(500).allow(""),
+  slug: blogSlug,
+  draftJson: blogJsonDoc,
+  coverImage: blogCoverImage,
+  category: Joi.string().trim().max(50).allow(""),
+  tags: Joi.array().items(blogTag).max(15),
+  featured: Joi.boolean(),
+  author: Joi.string().trim().min(2).max(100),
+  seo: blogSeo,
+};
+
+/** POST /api/admin/blog — start a new draft. */
+export const blogCreateSchema = Joi.object({
+  ...blogEditableFields,
+  title: blogEditableFields.title.required(),
+});
+
+/** PATCH /api/admin/blog/[id] — autosave or metadata edit. */
+export const blogPatchSchema = Joi.object({
+  ...blogEditableFields,
+  /** Optimistic-concurrency token; omit to force-write. */
+  version: Joi.number().integer().min(0),
+}).min(1);
+
+/** POST .../publish */
+export const blogPublishSchema = Joi.object({
+  notifySubscribers: Joi.boolean().default(false),
+});
+
+/** POST .../schedule */
+export const blogScheduleSchema = Joi.object({
+  scheduledFor: Joi.date().iso().greater("now").required().messages({
+    "date.greater": "Scheduled time must be in the future",
+    "any.required": "Scheduled time is required",
+  }),
+  notifySubscribers: Joi.boolean().default(false),
+});
+
+/** @deprecated kept for any external callers; prefer blogCreateSchema. */
+export const blogUpdateSchema = blogPatchSchema;
 
 // Project Validation Schemas
 export const projectCreateSchema = Joi.object({

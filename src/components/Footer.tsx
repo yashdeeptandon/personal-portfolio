@@ -46,7 +46,7 @@ export default function Footer() {
             ))}
           </Column>
           <Column title="Telemetry">
-            {NAV_ROUTES.map((r) => (
+            {NAV_ROUTES.filter((r) => r.href !== "/blog").map((r) => (
               <li key={r.href}>
                 <Link href={r.href} className={linkCls}>
                   {r.label}
@@ -64,6 +64,11 @@ export default function Footer() {
               <Link href="/newsletter" className={linkCls}>
                 Newsletter
               </Link>
+            </li>
+            <li>
+              <a href="/blog/feed.xml" className={linkCls}>
+                RSS
+              </a>
             </li>
           </Column>
           <Column title="Social">

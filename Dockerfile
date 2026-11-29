@@ -1,7 +1,7 @@
 # Stage 1: Install dependencies
 FROM node:20-bookworm-slim AS deps
 WORKDIR /app
-COPY package*.json ./
+COPY package*.json .npmrc ./
 RUN npm ci
 
 # Stage 2: Build Next.js

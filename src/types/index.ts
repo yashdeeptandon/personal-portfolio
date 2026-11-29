@@ -1,4 +1,6 @@
 import { Document } from "mongoose";
+import type { JSONContent } from "@tiptap/core";
+import type { BlogSeo, BlogStatus, CoverImage, TocItem } from "./blog";
 
 // User Types
 export interface IUser extends Omit<Document, '_id'> {
@@ -14,26 +16,39 @@ export interface IUser extends Omit<Document, '_id'> {
 }
 
 // Blog Types
-export interface IBlog extends Omit<Document, '_id'> {
+export interface IBlog extends Omit<Document, "_id"> {
   _id: string;
   title: string;
+  subtitle?: string;
   slug: string;
-  content: string;
+  previousSlugs: string[];
+  slugLocked: boolean;
+  contentJson: JSONContent | null;
+  draftJson: JSONContent | null;
+  contentHtml: string;
+  contentText: string;
+  /** @deprecated legacy HTML body */
+  content?: string;
+  toc: TocItem[];
+  wordCount: number;
+  readTime: number;
   excerpt: string;
-  featuredImage?: string;
+  coverImage?: CoverImage | null;
+  /** @deprecated use coverImage */
+  featuredImage?: string | null;
   tags: string[];
   category: string;
-  status: "draft" | "published" | "archived";
+  featured: boolean;
+  status: BlogStatus;
   publishedAt?: Date;
+  scheduledFor?: Date;
   author: string;
-  readTime: number;
   views: number;
   likes: number;
-  seo: {
-    metaTitle?: string;
-    metaDescription?: string;
-    keywords?: string[];
-  };
+  seo: BlogSeo;
+  version: number;
+  notifiedAt?: Date;
+  pendingNotify: boolean;
   createdAt: Date;
   updatedAt: Date;
 }
