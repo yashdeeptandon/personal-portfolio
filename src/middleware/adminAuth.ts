@@ -8,6 +8,7 @@ import {
 } from "@/lib/utils/response";
 import { logAuthEvent, logSecurityEvent } from "@/lib/utils/logger";
 import { API_MESSAGES } from "@/lib/utils/constants";
+import { isSameOriginRequest } from "@/lib/auth/mfa/origin";
 
 /**
  * Admin authentication middleware
@@ -25,6 +26,17 @@ export function withAdminAuth(
       const session = await getServerSession(authOptions);
       const pathname = new URL(nextRequest.url).pathname;
       const method = nextRequest.method;
+
+      // CSRF: cookie-authenticated state changes must not come from another
+      // site. Lenient mode only rejects when the browser says it's cross-site.
+      if (!["GET", "HEAD", "OPTIONS"].includes(method) && !isSameOriginRequest(nextRequest, "lenient")) {
+        logSecurityEvent("admin_cross_origin_blocked", "high", {
+          endpoint: pathname,
+          method,
+          origin: request.headers.get("origin") || "none",
+        });
+        return forbiddenResponse(API_MESSAGES.FORBIDDEN);
+      }
 
       // Check if user is authenticated
       if (!session || !session.user) {
@@ -63,6 +75,17 @@ export function withAdminAuth(
         });
 
         return forbiddenResponse(API_MESSAGES.FORBIDDEN);
+      }
+
+      // Defence in depth: sessions are only ever issued after a verified
+      // second factor, and carry that fact; refuse anything else.
+      if (session.user.mfa !== true) {
+        logSecurityEvent("admin_access_without_mfa", "high", {
+          endpoint: pathname,
+          method,
+          userId: session.user.id,
+        });
+        return unauthorizedResponse(API_MESSAGES.UNAUTHORIZED);
       }
 
       // Check if user account is active
@@ -116,6 +139,10 @@ export async function checkAdminAuth(request?: NextRequest) {
       return { isAdmin: false, user: session.user, error: "Account inactive" };
     }
 
+    if (session.user.mfa !== true) {
+      return { isAdmin: false, user: session.user, error: "Two-factor verification required" };
+    }
+
     return { isAdmin: true, user: session.user, error: null };
   } catch (error) {
     return { isAdmin: false, user: null, error: "Authentication check failed" };
@@ -126,5 +153,5 @@ export async function checkAdminAuth(request?: NextRequest) {
  * Admin role validation for client-side components
  */
 export function validateAdminRole(user: any): boolean {
-  return user && user.role === "admin" && user.isActive;
+  return user && user.role === "admin" && user.isActive && user.mfa === true;
 }

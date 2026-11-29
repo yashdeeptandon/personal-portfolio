@@ -17,6 +17,7 @@ import {
   NewsletterConfirmParams,
   BlogNotificationParams,
   GenericEmailParams,
+  TwoFactorCodeParams,
 } from "./types";
 import {
   getEmailConfig,
@@ -31,6 +32,7 @@ import {
   generateNewsletterWelcomeTemplate,
   generateNewsletterConfirmTemplate,
   generateBlogNotificationTemplate,
+  generateTwoFactorCodeTemplate,
 } from "./templates";
 import { logError, logSuccess } from "@/lib/utils/logger";
 
@@ -261,6 +263,25 @@ export async function sendNewsletterConfirmation(
 }
 
 /**
+ * Send a two-factor one-time code to the account's registered address.
+ * Never logs the code (sendEmail only logs recipient + subject).
+ */
+export async function sendTwoFactorCode(params: TwoFactorCodeParams): Promise<EmailResponse> {
+  try {
+    const template = await generateTwoFactorCodeTemplate(params);
+    return await sendEmail({
+      to: params.to,
+      subject: template.subject,
+      html: template.html,
+      text: template.text,
+    });
+  } catch (error) {
+    logError(error, { context: "sendTwoFactorCode" });
+    return { success: false, error: "Failed to send verification code", statusCode: 500 };
+  }
+}
+
+/**
  * Send blog notification email
  */
 export async function sendBlogNotification(
@@ -327,5 +348,6 @@ export const emailService = {
   sendNewsletterConfirmation,
   sendBlogNotification,
   sendGenericEmail,
+  sendTwoFactorCode,
   sendEmail,
 };

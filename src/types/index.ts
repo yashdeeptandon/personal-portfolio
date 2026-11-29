@@ -12,8 +12,23 @@ export interface IUser extends Omit<Document, '_id'> {
   isActive: boolean;
   lastLogin?: Date;
   passwordChangedAt?: Date | null;
+  sessionVersion: number;
+  twoFactor?: IUserTwoFactor;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export type TwoFactorMethod = "email" | "totp";
+
+export interface IUserTwoFactor {
+  enabled: boolean;
+  method: TwoFactorMethod | null;
+  totpSecretEnc?: string | null;
+  totpLastStep?: number | null;
+  recoveryCodes?: { hash: string; usedAt: Date | null }[];
+  enabledAt?: Date | null;
+  methodChangedAt?: Date | null;
+  recoveryCodesGeneratedAt?: Date | null;
 }
 
 // Blog Types

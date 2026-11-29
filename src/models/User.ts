@@ -39,12 +39,42 @@ const UserSchema = new Schema<IUser>({
   passwordChangedAt: {
     type: Date,
     default: null
+  },
+  // Bumped on security-sensitive changes (2FA enabled/switched/disabled).
+  // Every session token carries the value it was issued with; a mismatch
+  // revokes the session (see src/lib/auth/config.ts).
+  sessionVersion: {
+    type: Number,
+    default: 0
+  },
+  twoFactor: {
+    enabled: { type: Boolean, default: false },
+    method: { type: String, enum: ['email', 'totp', null], default: null },
+    // AES-256-GCM ciphertext (src/lib/auth/mfa/crypto.ts). Never plaintext.
+    totpSecretEnc: { type: String, default: null, select: false },
+    // Last accepted TOTP time-step; codes at or before it are rejected (replay).
+    totpLastStep: { type: Number, default: null, select: false },
+    // HMAC-SHA256 of each recovery code; `usedAt` set on use (single-use).
+    recoveryCodes: {
+      type: [{ _id: false, hash: { type: String, required: true }, usedAt: { type: Date, default: null } }],
+      default: [],
+      select: false
+    },
+    enabledAt: { type: Date, default: null },
+    methodChangedAt: { type: Date, default: null },
+    recoveryCodesGeneratedAt: { type: Date, default: null }
   }
 }, {
   timestamps: true,
   toJSON: {
     transform: function(doc, ret) {
       delete (ret as { password?: unknown }).password;
+      const tf = (ret as { twoFactor?: Record<string, unknown> }).twoFactor;
+      if (tf) {
+        delete tf.totpSecretEnc;
+        delete tf.totpLastStep;
+        delete tf.recoveryCodes;
+      }
       return ret;
     }
   }

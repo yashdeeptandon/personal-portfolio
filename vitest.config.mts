@@ -17,6 +17,8 @@ export default defineConfig({
       NEXTAUTH_URL: "http://localhost:3000",
       NEXT_PUBLIC_SITE_URL: "https://example.test",
       LOG_LEVEL: "silent",
+      // Test-only key; never used outside vitest.
+      MFA_ENCRYPTION_KEY: "dGVzdC1vbmx5LW1mYS1rZXktMzItYnl0ZXMtbG9uZyE=",
     },
   },
 });

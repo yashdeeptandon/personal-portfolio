@@ -13,6 +13,7 @@ export {
   sendNewsletterConfirmation,
   sendBlogNotification,
   sendGenericEmail,
+  sendTwoFactorCode,
   sendEmail,
   emailService
 } from './service';
@@ -29,6 +30,7 @@ export type {
   NewsletterConfirmParams,
   BlogNotificationParams,
   GenericEmailParams,
+  TwoFactorCodeParams,
   EmailTemplateType,
   EmailTemplate,
   EmailConfig,

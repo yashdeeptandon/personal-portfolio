@@ -11,6 +11,11 @@ interface EnvConfig {
   // Authentication
   NEXTAUTH_SECRET: string;
   NEXTAUTH_URL: string;
+
+  // Two-factor authentication
+  MFA_ENCRYPTION_KEY?: string;
+  MFA_ISSUER?: string;
+  ALLOW_ADMIN_2FA_DISABLE?: string;
   
   // Email (Resend)
   RESEND_API_KEY?: string;
@@ -77,7 +82,8 @@ const OPTIONAL_VARS = {
   ADMIN_NAME: 'Admin user display name',
   RATE_LIMIT_MAX: 'API rate limiting',
   RATE_LIMIT_WINDOW: 'API rate limiting window',
-  NODE_ENV: 'Environment detection'
+  NODE_ENV: 'Environment detection',
+  MFA_ISSUER: 'Name shown in authenticator apps',
 } as const;
 
 /**
@@ -118,6 +124,15 @@ export function validateEnvironmentVariables(): ValidationResult {
   // Additional validations
   if (config.RESEND_API_KEY && !config.FROM_EMAIL) {
     warnings.push('RESEND_API_KEY is set but FROM_EMAIL is missing');
+  }
+
+  // 2FA is mandatory for admin sign-in and fails closed without this key, so
+  // a missing/malformed key means nobody can sign in to the admin panel.
+  const mfaKey = process.env.MFA_ENCRYPTION_KEY?.trim();
+  if (!mfaKey) {
+    warnings.push('MFA_ENCRYPTION_KEY is not set — admin sign-in (mandatory 2FA) is disabled until it is. Generate: openssl rand -base64 32');
+  } else if (Buffer.from(mfaKey, 'base64').length !== 32) {
+    warnings.push('MFA_ENCRYPTION_KEY must be 32 bytes, base64-encoded (openssl rand -base64 32) — admin sign-in is disabled');
   }
 
   if (config.GITHUB_TOKEN && !config.GITHUB_USERNAME) {

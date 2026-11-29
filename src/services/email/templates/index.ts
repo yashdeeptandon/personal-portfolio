@@ -15,6 +15,7 @@ import { ContactReplyEmail } from "./ContactReplyEmail";
 import { NewsletterWelcomeEmail } from "./NewsletterWelcomeEmail";
 import { NewsletterConfirmEmail } from "./NewsletterConfirmEmail";
 import { BlogNotificationEmail } from "./BlogNotificationEmail";
+import { TwoFactorCodeEmail } from "./TwoFactorCodeEmail";
 import { truncateText } from "../config";
 import {
   ContactNotificationParams,
@@ -23,6 +24,7 @@ import {
   NewsletterWelcomeParams,
   NewsletterConfirmParams,
   BlogNotificationParams,
+  TwoFactorCodeParams,
   EmailTemplate,
   EmailTemplateType,
   EmailTemplateGenerator,
@@ -35,6 +37,7 @@ export { ContactReplyEmail } from "./ContactReplyEmail";
 export { NewsletterWelcomeEmail } from "./NewsletterWelcomeEmail";
 export { NewsletterConfirmEmail } from "./NewsletterConfirmEmail";
 export { BlogNotificationEmail } from "./BlogNotificationEmail";
+export { TwoFactorCodeEmail } from "./TwoFactorCodeEmail";
 
 async function renderTemplate(
   subject: string,
@@ -98,6 +101,18 @@ export async function generateNewsletterWelcomeTemplate(
   // Fixed subject: never put visitor-supplied text in mail sent to an unverified address.
   const subject = "Welcome to my newsletter 🎉";
   return renderTemplate(subject, React.createElement(NewsletterWelcomeEmail, params));
+}
+
+/**
+ * Generate the two-factor one-time code email. The code is in the body only,
+ * never the subject (subjects show up in notification previews and logs).
+ */
+export async function generateTwoFactorCodeTemplate(
+  params: TwoFactorCodeParams
+): Promise<EmailTemplate> {
+  const subject =
+    params.purpose === "login" ? "Your admin sign-in code" : "Your security verification code";
+  return renderTemplate(subject, React.createElement(TwoFactorCodeEmail, params));
 }
 
 /**

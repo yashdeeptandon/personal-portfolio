@@ -75,6 +75,13 @@ export interface NewsletterConfirmParams {
   confirmUrl?: string;
 }
 
+export interface TwoFactorCodeParams {
+  to: string;
+  code: string;
+  purpose: "login" | "enroll" | "stepup";
+  expiresInMinutes: number;
+}
+
 export interface NewsletterWelcomeParams {
   to: string;
   name?: string;

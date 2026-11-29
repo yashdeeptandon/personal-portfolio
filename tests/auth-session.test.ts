@@ -41,6 +41,9 @@ function tokenFor(user: { _id: unknown }, ageSec = 60): JWT {
     email: "owner@example.com",
     role: "admin",
     isActive: true,
+    sv: 0,
+    mfa: true,
+    authTime: nowSec() - ageSec,
     iat: nowSec() - ageSec,
   } as JWT;
 }

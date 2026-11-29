@@ -1,111 +1,81 @@
 import { NextAuthOptions } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
-import bcrypt from "bcryptjs";
 import dbConnect from "@/lib/db/connection";
 import User from "@/models/User";
 import { logAuthEvent, logError, logSecurityEvent } from "@/lib/utils/logger";
-import { getUserAuthState } from "@/lib/auth/userAuthState";
+import { getUserAuthState, invalidateUserAuthState } from "@/lib/auth/userAuthState";
+import { consumeVerified } from "@/lib/auth/mfa/challenge";
+import { readChallengeCookieFromHeader } from "@/lib/auth/mfa/cookies";
+
+/**
+ * Admin sessions are short (1 day, absolute) and only ever issued after a
+ * verified second factor. See docs/AUTH_2FA.md.
+ */
+export const SESSION_MAX_AGE_SEC = 24 * 60 * 60;
+
+const useSecureCookies = (process.env.NEXTAUTH_URL ?? "").startsWith("https://");
 
 export const authOptions: NextAuthOptions = {
   providers: [
     CredentialsProvider({
       name: "credentials",
-      credentials: {
-        email: {
-          label: "Email",
-          type: "email",
-          placeholder: "your@email.com",
-        },
-        password: {
-          label: "Password",
-          type: "password",
-        },
-      },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          logAuthEvent("login_attempt", undefined, credentials?.email, {
-            error: "Missing credentials",
-          });
-          throw new Error("Email and password are required");
-        }
-
-        logAuthEvent("login_attempt", undefined, credentials.email);
+      // No password here on purpose: the password and the second factor are
+      // checked by /api/auth/mfa/*. This provider only redeems a *verified*
+      // challenge (HttpOnly cookie) for a session, exactly once.
+      credentials: {},
+      async authorize(_credentials, req) {
+        const headers = (req?.headers ?? {}) as Record<string, string | undefined>;
+        const cookieHeader = headers.cookie;
+        const userAgent = headers["user-agent"] ?? null;
 
         try {
+          let challenge = await consumeVerified(
+            readChallengeCookieFromHeader(cookieHeader, "login"),
+            ["login"],
+            userAgent
+          );
+          if (!challenge) {
+            challenge = await consumeVerified(
+              readChallengeCookieFromHeader(cookieHeader, "reissue"),
+              ["reissue"],
+              userAgent
+            );
+          }
+          if (!challenge) {
+            logSecurityEvent("session_issue_rejected", "medium", { reason: "no_verified_challenge" });
+            return null;
+          }
+
           await dbConnect();
-
-          // Find user by email and include password field
-          const user = await User.findOne({ email: credentials.email }).select(
-            "+password"
-          );
-
-          if (!user) {
-            logAuthEvent("login_failure", undefined, credentials.email, {
-              reason: "User not found",
+          const user = await User.findById(challenge.userId);
+          if (!user || !user.isActive || user.role !== "admin" || !user.twoFactor?.enabled) {
+            logSecurityEvent("session_issue_rejected", "high", {
+              reason: "user_state",
+              userId: String(challenge.userId),
             });
-            throw new Error("Invalid email or password");
+            return null;
           }
 
-          // Check if user is active
-          if (!user.isActive) {
-            logAuthEvent(
-              "login_failure",
-              user._id.toString(),
-              credentials.email,
-              {
-                reason: "Account deactivated",
-              }
-            );
-            throw new Error("Account is deactivated");
-          }
+          if (challenge.purpose === "login") await user.updateLastLogin();
+          invalidateUserAuthState(String(user._id));
 
-          // Verify password
-          const isPasswordValid = await bcrypt.compare(
-            credentials.password,
-            user.password
-          );
+          logAuthEvent("login_success", user._id.toString(), user.email, {
+            via: challenge.purpose,
+            method: user.twoFactor.method,
+          });
 
-          if (!isPasswordValid) {
-            logAuthEvent(
-              "login_failure",
-              user._id.toString(),
-              credentials.email,
-              {
-                reason: "Invalid password",
-              }
-            );
-            throw new Error("Invalid email or password");
-          }
-
-          // Update last login
-          await user.updateLastLogin();
-
-          logAuthEvent(
-            "login_success",
-            user._id.toString(),
-            credentials.email,
-            {
-              role: user.role,
-              lastLogin: user.lastLogin,
-            }
-          );
-
-          // Return user object (password will be excluded by the model's toJSON transform)
           return {
             id: user._id.toString(),
             email: user.email,
             name: user.name,
             role: user.role,
             isActive: user.isActive,
+            sessionVersion: user.sessionVersion ?? 0,
+            mfa: true,
           };
         } catch (error) {
-          logError(error, {
-            operation: "authentication",
-            email: credentials.email,
-          });
-          throw new Error(
-            error instanceof Error ? error.message : "Authentication failed"
-          );
+          logError(error, { operation: "authorize" });
+          return null;
         }
       },
     }),
@@ -113,13 +83,17 @@ export const authOptions: NextAuthOptions = {
 
   session: {
     strategy: "jwt",
-    maxAge: 30 * 24 * 60 * 60, // 30 days
-    updateAge: 24 * 60 * 60, // 24 hours
+    maxAge: SESSION_MAX_AGE_SEC,
+    updateAge: 60 * 60,
   },
 
   jwt: {
-    maxAge: 30 * 24 * 60 * 60, // 30 days
+    maxAge: SESSION_MAX_AGE_SEC,
   },
+
+  // HttpOnly, SameSite=Lax, Path=/ are NextAuth defaults; Secure + the
+  // `__Secure-` prefix are tied to an https NEXTAUTH_URL explicitly.
+  useSecureCookies,
 
   callbacks: {
     async jwt({ token, user }) {
@@ -127,7 +101,21 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.role = user.role;
         token.isActive = user.isActive;
+        token.sv = user.sessionVersion ?? 0;
+        token.mfa = user.mfa === true;
+        token.authTime = Math.floor(Date.now() / 1000);
         return token;
+      }
+
+      // Absolute lifetime: rolling refreshes can't extend a session past
+      // SESSION_MAX_AGE_SEC from the moment the second factor was verified.
+      const authTime = typeof token.authTime === "number" ? token.authTime : 0;
+      if (!token.mfa || Date.now() / 1000 - authTime > SESSION_MAX_AGE_SEC) {
+        logSecurityEvent("session_revoked", "low", {
+          userId: token.sub,
+          reason: token.mfa ? "absolute_timeout" : "no_mfa",
+        });
+        throw new Error("Session revoked: expired");
       }
 
       // Every later session check: re-read role/isActive from the database so
@@ -152,7 +140,9 @@ export const authOptions: NextAuthOptions = {
           ? "account_inactive"
           : state.passwordChangedAt && new Date(state.passwordChangedAt).getTime() > issuedAtMs
             ? "password_changed"
-            : null;
+            : (state.sessionVersion ?? 0) !== token.sv
+              ? "security_change"
+              : null;
 
       if (revokedReason) {
         logSecurityEvent("session_revoked", "medium", { userId: token.sub, reason: revokedReason });
@@ -173,6 +163,7 @@ export const authOptions: NextAuthOptions = {
         session.user.id = token.sub!;
         session.user.role = token.role as string;
         session.user.isActive = token.isActive as boolean;
+        session.user.mfa = token.mfa === true;
       }
       return session;
     },
@@ -224,6 +215,8 @@ declare module "next-auth" {
   interface User {
     role: string;
     isActive: boolean;
+    sessionVersion?: number;
+    mfa?: boolean;
   }
 
   interface Session {
@@ -233,6 +226,7 @@ declare module "next-auth" {
       name: string;
       role: string;
       isActive: boolean;
+      mfa: boolean;
     };
   }
 }
@@ -241,5 +235,11 @@ declare module "next-auth/jwt" {
   interface JWT {
     role: string;
     isActive: boolean;
+    /** User.sessionVersion at issue time; mismatch ⇒ revoked. */
+    sv?: number;
+    /** Second factor verified when this session was issued. */
+    mfa?: boolean;
+    /** Unix seconds when the session was first issued (absolute timeout). */
+    authTime?: number;
   }
 }

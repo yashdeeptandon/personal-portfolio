@@ -19,6 +19,7 @@ export interface UserAuthState {
   name?: string;
   email?: string;
   passwordChangedAt?: Date | null;
+  sessionVersion?: number;
 }
 
 /** Max delay before a deactivation/demotion/password change takes effect. */
@@ -38,7 +39,7 @@ export async function getUserAuthState(userId: string, now = Date.now()): Promis
   if (mongoose.isValidObjectId(userId)) {
     await dbConnect();
     const user = await User.findById(userId)
-      .select("role isActive name email passwordChangedAt")
+      .select("role isActive name email passwordChangedAt sessionVersion")
       .lean<UserAuthState | null>();
     state = user
       ? {
@@ -47,6 +48,7 @@ export async function getUserAuthState(userId: string, now = Date.now()): Promis
           name: user.name,
           email: user.email,
           passwordChangedAt: user.passwordChangedAt ?? null,
+          sessionVersion: user.sessionVersion ?? 0,
         }
       : null;
   }
